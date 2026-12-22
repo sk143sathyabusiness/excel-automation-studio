@@ -1,5 +1,5 @@
 """Local browser server. Run python studio.py; no external web assets."""
-import copy, gzip, argparse, base64, csv, fnmatch, hashlib, hmac, json, os, re, secrets, shutil, sqlite3, ssl, sys, threading, time, traceback, webbrowser
+import copy, gzip, argparse, base64, csv, fnmatch, hashlib, hmac, json, os, re, secrets, shutil, sqlite3, ssl, sys, threading, time, traceback, webbrowser, zipfile
 from datetime import date,datetime
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -203,10 +203,22 @@ def export_preview(run,owner,pair,formats):
     with LOCK:
         obj=get_preview(run,owner)
         if type(pair) is not int or not 0<=pair<len(obj['pairs']):raise ValueError('Invalid sheet pair')
-        if not isinstance(formats,list) or not formats or len(formats)>4 or any(f not in ('xlsx','csv','json','pdf') for f in formats):raise ValueError('Choose valid download formats')
+        if not isinstance(formats,list) or not formats or len(formats)>5 or any(f not in ('xlsx','csv','json','pdf','zip') for f in formats):raise ValueError('Choose valid download formats')
         x=obj['pairs'][pair];report=DATA/'Reports'/run;p=x['config'];title=p.get('report_title') or f'Processed results — {p["destination_sheet"]}'
+        wanted=list(dict.fromkeys(formats))
+        if 'zip' in wanted:
+            if len(wanted)>1:raise ValueError('Choose ZIP alone or separate formats')
+            files=[]
+            for fmt in ('xlsx','csv','json','pdf'):
+                name=f'{pair+1}-results.{fmt}';W.export_table(report/name,x['heads'],x['rows'],title);files.append(name)
+            exc=f'{pair+1}-exceptions.csv'
+            if (report/exc).is_file():files.append(exc)
+            zipname=f'{pair+1}-results.zip'
+            with zipfile.ZipFile(report/zipname,'w',zipfile.ZIP_DEFLATED) as z:
+                for name in files:z.write(report/name,name)
+            return {'id':run,'pair':pair,'reports':[zipname]}
         names=[]
-        for fmt in dict.fromkeys(formats):
+        for fmt in wanted:
             name=f'{pair+1}-results.{fmt}';W.export_table(report/name,x['heads'],x['rows'],title);names.append(name)
         return {'id':run,'pair':pair,'reports':names}
 

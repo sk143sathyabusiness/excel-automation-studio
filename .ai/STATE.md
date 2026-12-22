@@ -9,7 +9,8 @@ Updated: 2026-12-22
   `Launch-Studio.bat` and `diagnose_workbook.py` carry the same identifier.
 - Default port: **8781**, loopback only (`127.0.0.1`).
 - Git repo: `sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`. Initial commit `cdd12a7` pushed 2026-12-22. `Input/`, `Workspace/`, `settings.json` and bytecode are ignored via `.gitignore`.
-- Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF; original workbook is not changed).
+- Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF, plus `zip` = all four formats + `1-exceptions.csv`; original workbook is not changed). The exceptions link shows in `#resultLinks` when exceptions > 0.
+- Repo extras (2026-12-22): `.github/workflows/ci.yml` (Python tests, Node checks, HTTP smoke), `.github/workflows/release.yml` (source ZIP + GitHub Release on tags `v*`), `tests/test_version.py` (version consistency across `studio.py`, `web/app.js`, `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py`), `.gitattributes`. Docs: short `README.md`, full guide `docs/guide.md`, release records under `docs/releases/V2.6.0/` and `docs/releases/V2.5.0/`. Verified: 129 Python tests OK, 25 prompt tests, ETA check, HTTP smoke, real-file preview + xlsx/csv/json/pdf/zip downloads (159 exceptions; Input hashes unchanged).
 
 ## V2.6.0 additions
 

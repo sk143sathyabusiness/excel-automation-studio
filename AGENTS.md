@@ -99,8 +99,12 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
   Windows desktop Excel; on Linux they raise clear errors. Preview/CSV/JSON/PDF work.
 - `Input/` contains real production workbooks. Treat them as read-only during
   development; test only on copies and verify hashes unchanged.
-- `README.md` is long release documentation; `RELEASE_NOTES.md`, `AUDIT_REPORT.md`
-  and `RELEASE_TEST_RESULTS.txt` describe V2.6.0 verification status.
+- `README.md` is the short overview and quick start. The full user guide is
+  `docs/guide.md`. Release records live in `docs/releases/V2.6.0/` (and `V2.5.0/`).
+- CI is `.github/workflows/ci.yml` (Python tests, Node tests, HTTP smoke).
+  `.github/workflows/release.yml` builds a source ZIP for tags `v*`.
+  `tests/test_version.py` fails if the five version locations differ.
+- `.gitattributes` normalizes text to LF, keeps `.bat` as CRLF, marks binaries.
 - No `graphify-out/` exists yet. If code changes are made, global rule says to build
   or update the graph; not yet initialized for this repo.
 <!-- PROJECTMEMORY:END -->

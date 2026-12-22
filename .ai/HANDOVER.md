@@ -66,7 +66,7 @@ Updated: 2026-12-22
 
 - Update `VERSION` in `studio.py`, `CLIENT_VERSION` in `web/app.js`, version text
   in `web/index.html`, `Launch-Studio.bat`, and `diagnose_workbook.py`.
-- Update `README.md`, `RELEASE_NOTES.md`, `AUDIT_REPORT.md`,
-  `RELEASE_TEST_RESULTS.txt`.
+- Update `README.md`, `docs/guide.md`, `docs/releases/V<version>/RELEASE_NOTES.md`,
+  `AUDIT_REPORT.md` and `TEST_RESULTS.txt`.
 - Run Python and Node tests; record actual results, not assumptions.
 - Do not deploy or upload anything without explicit user permission.

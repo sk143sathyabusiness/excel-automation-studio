@@ -57,6 +57,16 @@ class Integration(unittest.TestCase):
   t=W.load(folder/'1-results.xlsx','Results',1);self.assertEqual([h['name'] for h in t['headers']],['ID','Qty','Date','Status']);self.assertEqual([(r['row'],float(r['values'][1])) for r in t['rows']],[(2,15),(3,40)])
   with self.assertRaises(ValueError):S.export_preview(p['id'],self.owner,0,['exe'])
   with self.assertRaises(ValueError):S.export_preview(p['id'],self.owner,5,['csv'])
+ def test_preview_export_zip(self):
+  import zipfile
+  p=self.preview(['original']);before=self.d.read_bytes();folder=S.DATA/'Reports'/p['id']
+  out=S.export_preview(p['id'],self.owner,0,['zip']);self.assertEqual(out['reports'],['1-results.zip']);self.assertEqual(self.d.read_bytes(),before)
+  with zipfile.ZipFile(folder/'1-results.zip') as z:
+   names=sorted(z.namelist());self.assertEqual(names,['1-exceptions.csv','1-results.csv','1-results.json','1-results.pdf','1-results.xlsx'])
+   self.assertTrue(z.read('1-results.csv').lstrip(b'\xef\xbb\xbf').startswith(b'ID,Qty,Date,Status'))
+   self.assertGreater(len(z.read('1-results.pdf')),100)
+  with self.assertRaises(ValueError):S.export_preview(p['id'],self.owner,0,['zip','csv'])
+  with self.assertRaises(ValueError):S.export_preview(p['id'],self.owner,0,['a','b','c','d','e','f'])
  def test_xlsx_export_types(self):
   f=self.tmp/'plain.xlsx';W.xlsx_export(f,['Text','Number','Flag','Empty'],[['=1+1',2.5,True,None],['a<b & c\x00',7,False,'']])
   t=W.load(f,'Results',1);self.assertEqual([r['values'] for r in t['rows']],[['=1+1',2.5,True,None],['a<b & c',7,False,None]])
