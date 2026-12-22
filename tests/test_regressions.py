@@ -3,6 +3,7 @@ import sys, tempfile, unittest, zipfile, json
 from pathlib import Path
 from datetime import date
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import engine as E, workbooks as W, studio as S
 from test_studio import table,rec,config,Integration
 

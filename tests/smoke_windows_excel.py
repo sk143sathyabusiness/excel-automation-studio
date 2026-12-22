@@ -3,6 +3,7 @@ import sys,tempfile
 from pathlib import Path
 from datetime import date
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import workbooks as W,engine as E
 if sys.platform!='win32':raise SystemExit('Windows desktop Excel is required')
 with tempfile.TemporaryDirectory() as t:

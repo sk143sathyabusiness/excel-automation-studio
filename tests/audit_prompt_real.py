@@ -3,6 +3,7 @@ import sys,subprocess,json,hashlib
 from pathlib import Path
 from datetime import date
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT/'backend'))
 import workbooks as W, engine as E
 paths=[Path(x) for x in sys.argv[1:]];assert len(paths)==2
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()

@@ -4,6 +4,7 @@ import sys,tempfile,shutil,hashlib,json
 from pathlib import Path
 from datetime import date
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT/'backend'))
 import engine as E, workbooks as W
 
 SRC=ROOT/'Input'/'WIP A5 TOWEL...._copy only the cutting sweing and packing from here to overall sheet.xlsx'

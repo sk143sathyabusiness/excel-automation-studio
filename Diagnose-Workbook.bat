@@ -5,5 +5,5 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" diagnose_workbook.py %*
+".venv\Scripts\python.exe" backend\diagnose_workbook.py %*
 pause

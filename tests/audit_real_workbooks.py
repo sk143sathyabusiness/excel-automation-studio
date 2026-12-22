@@ -6,6 +6,7 @@ import sys,time,json,hashlib
 from pathlib import Path
 from datetime import date
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import engine as E, workbooks as W
 
 def sha(path):

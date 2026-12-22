@@ -24,5 +24,5 @@ def main():
         print(f'SUCCESS: {len(t["headers"])} fields, {len(t["rows"])} rows. No Excel COM used. Workbook unchanged.');report['status']='passed'
     except Exception as e:
         code=1;report.update(status='failed',error=str(e),traceback=traceback.format_exc());print(f'FAILED: {e}')
-    root=Path(__file__).resolve().parent/'Workspace';root.mkdir(exist_ok=True);out=root/'Workbook-Diagnosis.json';out.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8');print('Diagnostic report:',out);return code
+    root=Path(__file__).resolve().parent.parent/'Workspace';root.mkdir(exist_ok=True);out=root/'Workbook-Diagnosis.json';out.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8');print('Diagnostic report:',out);return code
 if __name__=='__main__':raise SystemExit(main())

@@ -1,25 +1,19 @@
-# Render Blueprint for the Excel Automation Studio backend (API).
-# The frontend is the static site in web/ and is hosted on Cloudflare Pages.
-#
-# Starter plan + persistent disk: uploaded workbooks, saved workflows, previews,
-# backups and history survive restarts.
-# Free plan: change plan to free and delete the disk block. Runtime data is lost
-# on every restart, and the service sleeps after 15 minutes without traffic.
+# Render Blueprint for the Excel Automation Studio backend (Rust).
+# The frontend is the static site in frontend/ and is hosted on Cloudflare Pages.
+# The backend is built from backend_rust/ using Docker.
 services:
   - type: web
     name: excel-automation-studio-api
-    runtime: python
-    plan: starter
-    buildCommand: pip install -r requirements.txt
-    startCommand: python studio.py --no-browser --host 0.0.0.0
+    runtime: docker
+    dockerfilePath: backend_rust/Dockerfile
+    dockerContext: backend_rust
+    plan: free
     healthCheckPath: /healthz
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.6"
+      - key: PORT
+        value: "8781"
       - key: EAS_HOSTED
         value: "1"
-      - key: EAS_DATA_DIR
-        value: /var/data
       # Set this in the Render dashboard after Cloudflare Pages gives you a URL.
       # Several origins are allowed, separated by commas. Wildcards work:
       # https://your-project.pages.dev,https://*.pages.dev
@@ -28,7 +22,3 @@ services:
       # Render generates a random key. The browser asks for it on first use.
       - key: EAS_ACCESS_KEY
         generateValue: true
-    disk:
-      name: studio-data
-      mountPath: /var/data
-      sizeGB: 1

@@ -1,4 +1,4 @@
-'use strict';const assert=require('node:assert/strict'),{parse}=require('../web/prompt-parser.js');
+'use strict';const assert=require('node:assert/strict'),{parse}=require('../frontend/prompt-parser.js');
 const cols=(names)=>names.map((name,i)=>({name,col:i+1,letter:'ABCDEFG'[i]}));const h={source:cols(['ID','Date','Qty','Location','Design']),destination:cols(['ID','Status','Quantity','Design Name','Location'])};
 let count=0;const test=(name,fn)=>{fn();count++;console.log('PASS: '+name)};
 const base='Match by ID\nKeep highest Qty -> Quantity';

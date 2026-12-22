@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 if len(sys.argv)!=3:raise SystemExit('Usage: python tests/smoke_real_upload.py source.xlsb destination.xlsx')
 paths=[Path(x).resolve() for x in sys.argv[1:]];hashes=[hashlib.sha256(f.read_bytes()).hexdigest() for f in paths];port=18767;base=f'http://127.0.0.1:{port}/api/';token='';uploads=[]
-p=subprocess.Popen([sys.executable,str(ROOT/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+p=subprocess.Popen([sys.executable,str(ROOT/'backend'/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 def call(route,obj=None,raw=None):
     body=raw if raw is not None else json.dumps(obj).encode() if obj is not None else None
     req=urllib.request.Request(base+route,data=body,headers={'X-Studio-Token':token,'X-Studio-Client':'2.8.0','Content-Type':'application/json'})

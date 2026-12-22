@@ -4,6 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import workbooks as W, xlsx_patch as X, studio as S
 
 MAIN='http://schemas.openxmlformats.org/spreadsheetml/2006/main'

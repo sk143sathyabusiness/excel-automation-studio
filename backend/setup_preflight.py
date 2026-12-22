@@ -42,7 +42,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('mode', choices=['path', 'runtime'])
     args = p.parse_args()
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parent.parent
     err = path_problem(root)
     if err:
         print('PATH CHECK FAILED: ' + err)

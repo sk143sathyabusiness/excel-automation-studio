@@ -2,6 +2,7 @@ import unittest,sys,tempfile,shutil,json,csv,uuid
 from pathlib import Path
 from datetime import date
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import engine as E, workbooks as W, studio as S
 
 def rec(row,vals,formulas=()):return dict(row=row,values=vals,formulas=list(formulas))

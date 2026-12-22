@@ -3,6 +3,7 @@ import hashlib,json,shutil,sys,time
 from datetime import date
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT/'backend'))
 import studio as S
 class HistoricalDate(date):
  @classmethod

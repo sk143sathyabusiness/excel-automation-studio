@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: excel-automation-studio-api-rust
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8781"
+      - key: EAS_HOSTED
+        value: "1"
+      - key: EAS_ALLOWED_ORIGINS
+        sync: false
+      - key: EAS_ACCESS_KEY
+        generateValue: true

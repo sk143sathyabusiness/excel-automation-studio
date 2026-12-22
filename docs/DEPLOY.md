@@ -9,22 +9,26 @@ a backend with a different version.
 
 ```
 excel automation/
-├── web/                         Frontend (Cloudflare Pages output folder)
+├── frontend/                    Frontend (Cloudflare Pages output folder)
 │   ├── index.html
 │   ├── config.js                Backend URL for cloud use (edit this file)
 │   ├── app.js
 │   ├── style.css
 │   ├── eta.js, excel-view.js, prompt-parser.js, prompt-assistant.js, review-selection.js
 │   └── _headers                 Cloudflare Pages response headers
-├── wrangler.toml                Cloudflare Pages project settings (output = web)
+├── backend/                     Backend (Render web service)
+│   ├── studio.py                Backend server (API) and app entry point
+│   ├── engine.py                Rule engine (match, filters, plans)
+│   ├── workbooks.py             Workbook readers and save adapters
+│   ├── portable.py              Read-only XLSX/XLSB reader (no Excel needed)
+│   ├── xlsx_patch.py            XLSX/XLSM cell saver without Excel (Linux/Render)
+│   ├── gridview.py              Worksheet view queries
+│   ├── configure_lan.py         LAN mode configuration helper
+│   ├── diagnose_workbook.py     Read-only workbook diagnosis tool
+│   └── setup_preflight.py       Installation path/dependency checks
+├── wrangler.toml                Cloudflare Pages project settings (output = frontend)
 ├── render.yaml                  Render Blueprint for the backend
 ├── requirements.txt             Python dependencies for Render
-├── studio.py                    Backend server (API) and app entry point
-├── engine.py                    Rule engine (match, filters, plans)
-├── workbooks.py                 Workbook readers and save adapters
-├── portable.py                  Read-only XLSX/XLSB reader (no Excel needed)
-├── xlsx_patch.py                XLSX/XLSM cell saver without Excel (Linux/Render)
-├── gridview.py                  Worksheet view queries
 ├── templates/                   Built-in workflows (Atlas PPC, A5 Towel)
 ├── docs/DEPLOY.md               This guide
 ├── tests/                       Python, Node, smoke and audit checks
@@ -33,8 +37,8 @@ excel automation/
 ```
 
 Local Windows use still works the same way: run `Setup.bat`, then
-`Launch-Studio.bat`. `studio.py` serves both `web/` and `/api/*` on
-`http://127.0.0.1:8781`.
+`Launch-Studio.bat`. `backend/studio.py` serves both `frontend/` and `/api/*`
+on `http://127.0.0.1:8781`.
 
 ## Part 1: backend on Render
 
@@ -63,7 +67,7 @@ services sleep after 15 minutes without traffic.
 
 1. Render → **New → Web Service** → connect the GitHub repository.
 2. Runtime: Python 3.12. Build command: `pip install -r requirements.txt`.
-   Start command: `python studio.py --no-browser --host 0.0.0.0`.
+   Start command: `python studio.py --no-browser --host 0.0.0.0` (with `rootDir: backend` set in render.yaml).
 3. Health check path: `/healthz`.
 4. Add environment variables:
    - `EAS_HOSTED` = `1`
@@ -82,10 +86,10 @@ Render sets `PORT`. The backend uses it automatically and binds `0.0.0.0`.
 3. Build settings:
    - Framework preset: None
    - Build command: leave empty
-   - Build output directory: `web`
+   - Build output directory: `frontend`
 4. Save and deploy. Cloudflare gives you a URL like
    `https://excel-automation-studio.pages.dev`.
-5. In the repository, edit `web/config.js` and set the Render URL:
+5. In the repository, edit `frontend/config.js` and set the Render URL:
 
    ```js
    window.EAS_API_BASE = 'https://excel-automation-studio-api.onrender.com';
@@ -136,5 +140,5 @@ Render sets `PORT`. The backend uses it automatically and binds `0.0.0.0`.
 ## Local mode is unchanged
 
 With `EAS_HOSTED` and `EAS_ALLOWED_ORIGINS` unset, the backend stays loopback
-only and needs no access key. `web/config.js` is empty, so the page calls the
-same local server.
+only and needs no access key. `frontend/config.js` is empty, so the page calls
+the same local server.

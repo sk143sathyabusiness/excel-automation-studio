@@ -2,7 +2,7 @@
 import sys,subprocess,time,json,urllib.request,urllib.error,tempfile,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];port=18766;base=f'http://127.0.0.1:{port}/api/';token='';run=None;original_run=None
-p=subprocess.Popen([sys.executable,str(ROOT/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+p=subprocess.Popen([sys.executable,str(ROOT/'backend'/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 def call(route,obj=None,raw=None):
     body=raw if raw is not None else json.dumps(obj).encode() if obj is not None else None
     req=urllib.request.Request(base+route,data=body,headers={'X-Studio-Token':token,'Content-Type':'application/json'})

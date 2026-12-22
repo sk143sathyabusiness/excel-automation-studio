@@ -1,4 +1,7 @@
-import unittest
+import unittest, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
 from datetime import date
 from test_studio import rec,table,config
 import gridview as G

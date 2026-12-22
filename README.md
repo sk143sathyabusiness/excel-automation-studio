@@ -37,11 +37,12 @@ First use copies of your production workbooks. Keep real workbooks out of Git:
 
 ## Cloud hosting (Cloudflare Pages + Render)
 
-The frontend is the static site in `web/`. The backend is the Python API in the
-repository root. Step-by-step setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
+The frontend is the static site in `frontend/`. The backend is the Python API in
+`backend/`. Step-by-step setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 - **Frontend:** Cloudflare Pages, connected to this GitHub repository. Build
-  command empty, output directory `web`. Set the Render URL in `web/config.js`.
+  command empty, output directory `frontend`. Set the Render URL in
+  `frontend/config.js`.
 - **Backend:** Render web service or Blueprint (`render.yaml`). It needs
   `EAS_ALLOWED_ORIGINS`, `EAS_ACCESS_KEY` and a data folder for uploads.
 - Without Windows Excel (Linux/Render), XLSX, XLSM and CSV saves work. XLS/XLSB
@@ -62,8 +63,8 @@ repository root. Step-by-step setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
-node --check web/app.js
-node --check web/config.js
+node --check frontend/app.js
+node --check frontend/config.js
 node tests/test_prompt.js
 node tests/test_eta.js
 python tests/smoke_http.py

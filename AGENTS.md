@@ -8,8 +8,8 @@ Read `.ai/STATE.md` and `.ai/HANDOVER.md` before work. Git repo:
 ## What this project is
 
 Universal Excel Automation Studio V2.8.0 is a browser application. It runs locally
-on Windows, or as a cloud app: static frontend on Cloudflare Pages (`web/`) and
-Python API backend on Render (Linux). It matches, filters, transforms and updates
+on Windows, or as a cloud app: static frontend on Cloudflare Pages (`frontend/`) and
+Python API backend on Render (Linux) (`backend/`). It matches, filters, transforms and updates
 Excel workbooks only after an explicit preview and approval. Main use case: built-in Atlas PPC workflow that updates
 `STITCHED QTY` in an "OVER ALL MEETING" workbook from a "NON-WD" DPR workbook.
 
@@ -25,7 +25,7 @@ Excel workbooks only after an explicit preview and approval. Main use case: buil
 .venv/Scripts/python.exe tests/smoke_http.py
 node tests/test_prompt.js
 node tests/test_eta.js
-.venv/Scripts/python.exe studio.py --no-browser --port 8781
+.venv/Scripts/python.exe backend/studio.py --no-browser --port 8781
 .venv/Scripts/python.exe diagnose_workbook.py <workbook>
 .venv/Scripts/python.exe setup_preflight.py path|runtime
 ```
@@ -36,10 +36,10 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
 
 ## Source layout
 
-- `studio.py`: HTTP backend, SQLite (workflows, runs, events, schedules, prompt
+- `backend/studio.py`: HTTP backend, SQLite (workflows, runs, events, schedules, prompt
   library), preview/approve/revise/restore, backups, reports, drives, LAN auth,
   plus `compare` (`POST /api/compare`, read-only old-vs-new diff).
-  `VERSION = "2.8.0"` must match `web/app.js` `CLIENT_VERSION`, `web/index.html`,
+  `VERSION = "2.8.0"` must match `frontend/app.js` `CLIENT_VERSION`, `frontend/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py`; boot templates are registered in
   `studio.py` (Atlas PPC and A5 Towel copy).
 - `engine.py`: pure rule engine — `filter_ok`, `transform`, `key`, `plan`,
@@ -60,7 +60,7 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
   PBKDF2 LAN user config generator.
 - `xlsx_patch.py`: pure-Python XLSX/XLSM cell saver for non-Windows hosts
   (approved changes, appends from formula-free template rows, new sheets).
-- `web/`: static frontend (Cloudflare Pages output folder) — `index.html`,
+- `frontend/`: static frontend (Cloudflare Pages output folder) — `index.html`,
   `config.js` (`window.EAS_API_BASE`), `style.css`, `app.js`, `eta.js`,
   `excel-view.js`, `prompt-parser.js`, `prompt-assistant.js`, `review-selection.js`,
   `_headers`.
@@ -89,8 +89,7 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
   prompt instructions must be rejected, and ambiguous fields must ask the user.
 - CSV exports must stay protected against formula injection (`safe_csv`/`csv_literal`).
 - Keep tests passing; do not weaken assertions to hide failures.
-- Changes to version must update `studio.py`, `web/app.js` `CLIENT_VERSION`,
-  `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py` and release notes
+- Changes to version must update `studio.py`,   `frontend/app.js` `CLIENT_VERSION`, `frontend/index.html`, `Launch-Studio.bat`, `backend/diagnose_workbook.py` and release notes
   together. The frontend refuses a backend with a different `X-Studio-Version`.
 - Grouped mode (`mode: "grouped"`) keeps all preview/approval/backup/restore rules;
   it does not append unmatched rows (they are reported only). `/api/compare` must

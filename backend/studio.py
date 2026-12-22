@@ -10,7 +10,8 @@ import engine as E
 import workbooks as W
 import gridview as G
 VERSION="2.8.0"
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent.parent
+# Backend code lives in backend/, but data and templates stay at the project root.
 # Cloud hosting: EAS_HOSTED=1 / EAS_ALLOWED_ORIGINS enable cross-origin API use.
 HOSTED=os.environ.get('EAS_HOSTED','').lower() in ('1','true','yes')
 ALLOWED_ORIGINS=[x.strip().rstrip('/') for x in os.environ.get('EAS_ALLOWED_ORIGINS','').split(',') if x.strip()]
@@ -21,6 +22,8 @@ if HOSTED and not ACCESS_KEY:ACCESS_KEY=secrets.token_urlsafe(24);GENERATED_KEY=
 DATA=Path(os.environ.get('EAS_DATA_DIR') or ROOT/'Workspace').expanduser().resolve(); DATA.mkdir(parents=True,exist_ok=True)
 for n in ('Reports','Backups','Uploads','Workflows'): (DATA/n).mkdir(exist_ok=True)
 if not HOSTED:(ROOT/'Input').mkdir(exist_ok=True)
+# Frontend static files (Cloudflare Pages output) live in frontend/.
+FRONTEND=ROOT/'frontend'
 DB=DATA/'studio.db'; LOCK=threading.RLock(); PREVIEWS={}; TOKEN=secrets.token_urlsafe(32); LAN=False; USERS={}; ROOTS=[DATA/'Uploads'] if HOSTED else [ROOT/'Input',DATA/'Uploads']; HOSTPORT='127.0.0.1:8781'
 class Denied(PermissionError):pass
 def origin_allowed(origin):
@@ -466,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/healthz':return self.reply({'status':'ok','version':VERSION})
             user=self.auth()
             if user is None:return
-            if p in ('/','/app.js','/config.js','/eta.js','/style.css','/excel-view.js','/prompt-parser.js','/prompt-assistant.js','/review-selection.js'):return self.file(ROOT/'web'/('index.html' if p=='/' else p[1:]))
+            if p in ('/','/app.js','/config.js','/eta.js','/style.css','/excel-view.js','/prompt-parser.js','/prompt-assistant.js','/review-selection.js'):return self.file(FRONTEND/('index.html' if p=='/' else p[1:]))
             if p=='/api/bootstrap':return self.reply({'token':TOKEN,'user':user,'files':list_files(),'lan':LAN,'cloud':HOSTED,'access_key_required':bool(ACCESS_KEY),'mode':'cloud' if HOSTED else ('lan' if LAN else 'local'),'windows':sys.platform=='win32','root':str(ROOT),'version':VERSION,'legacy_com_read':W.ALLOW_LEGACY_COM_READ,'read_mode':'portable-first, no automatic COM fallback'})
             if p=='/api/files':return self.reply(list_files())
             if p=='/api/workflows':

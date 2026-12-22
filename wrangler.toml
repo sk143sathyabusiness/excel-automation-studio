@@ -2,5 +2,5 @@
 # With Git integration, use build command: none, output directory: web.
 # Or deploy from a terminal with: npx wrangler pages deploy web
 name = "excel-automation-studio"
-pages_build_output_dir = "web"
+pages_build_output_dir = "frontend"
 compatibility_date = "2026-12-01"

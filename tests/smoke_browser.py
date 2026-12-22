@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1];port=18765
 src=ROOT/'Input'/'studio-smoke-source.csv';dst=ROOT/'Input'/'studio-smoke-destination.csv'
 src.write_text('ID,Quantity,Status\na,15,RUNNING\nb,25,RUNNING\nc,30,DONE\n');dst.write_text('ID,Quantity,Status\na,5,RUNNING\nb,10,RUNNING\nc,5,RUNNING\n')
-proc=subprocess.Popen([sys.executable,str(ROOT/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+proc=subprocess.Popen([sys.executable,str(ROOT/'backend'/'studio.py'),'--port',str(port),'--no-browser'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
  for _ in range(30):
   try:urllib.request.urlopen(f'http://127.0.0.1:{port}/api/bootstrap',timeout=1);break
