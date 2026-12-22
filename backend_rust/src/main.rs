@@ -4,8 +4,9 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 use tower_http::cors::{Any, CorsLayer};
@@ -44,8 +45,25 @@ struct AppState {
     allowed_origins: Vec<String>,
 }
 
+fn get_db_path() -> PathBuf {
+    // Use /tmp as fallback for Render compatibility
+    let dir = std::env::var("EAS_DATA_DIR").unwrap_or_else(|_ | "workspace".to_string());
+    let path = if dir.starts_with('/') {
+        PathBuf::from(&dir)
+    } else {
+        // Relative path: use /tmp as base for Render
+        std::path::PathBuf::from("/tmp").join(&dir)
+    };
+    // Ensure parent directory exists
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    path
+}
+
 #[tokio::main]
 async fn main() {
+    // Initialize logging
     tracing_subscriber::fmt::init();
 
     // Environment configuration
@@ -58,31 +76,25 @@ async fn main() {
         .collect();
     let hosted = hosted || !allowed_origins.is_empty();
     let access_key = std::env::var("EAS_ACCESS_KEY").ok();
-    let access_key_clone = access_key.clone();
 
-    let data_dir = std::env::var("EAS_DATA_DIR").unwrap_or_else(|_| "workspace".to_string());
-    std::fs::create_dir_all(&data_dir).ok();
-    let db_path = format!("{}/studio.db", data_dir);
+    let db_path = get_db_path();
 
-    let conn = Connection::open(&db_path).expect("Failed to open database");
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS workflows(name TEXT PRIMARY KEY, config TEXT NOT NULL);
-         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, created TEXT, owner TEXT, status TEXT, detail TEXT);
-         CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, run TEXT);
-         CREATE TABLE IF NOT EXISTS schedules(name TEXT PRIMARY KEY, at TEXT, enabled INTEGER, last TEXT, owner TEXT);
-         CREATE TABLE IF NOT EXISTS prompt_library(owner TEXT, kind TEXT, name TEXT, data TEXT, PRIMARY KEY(owner,kind,name));")
-        .expect("Failed to create tables");
-
-    // Insert default templates
-    let template_path = std::env::var("TEMPLATE_PATH").unwrap_or_else(|_| "templates/atlas-ppc.json".to_string());
-    if let Ok(config) = std::fs::read_to_string(&template_path) {
-        conn.execute("INSERT OR IGNORE INTO workflows VALUES (?,?)", [&"Atlas PPC — Overall Meeting".to_string(), &config]).ok();
-    }
+    // Open/create database
+    let conn = Connection::open(&db_path)
+        .or_else(|_| Connection::open_in_memory())
+        .expect("Failed to open database");
+    let _ = conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS workflows(name TEXT PRIMARY KEY, config TEXT NOT NULL);\n\
+         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, created TEXT, owner TEXT, status TEXT, detail TEXT);\n\
+         CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, run TEXT);\n\
+         CREATE TABLE IF NOT EXISTS schedules(name TEXT PRIMARY KEY, at TEXT, enabled INTEGER, last TEXT, owner TEXT);\n\
+         CREATE TABLE IF NOT EXISTS prompt_library(owner TEXT, kind TEXT, name TEXT, data TEXT, PRIMARY KEY(owner,kind,name));"
+    );
 
     let state = AppState {
         db: Arc::new(Mutex::new(conn)),
         hosted,
-        access_key: access_key_clone,
+        access_key: access_key.clone(),
         allowed_origins: allowed_origins.clone(),
     };
 
