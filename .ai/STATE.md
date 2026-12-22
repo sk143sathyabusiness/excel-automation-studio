@@ -8,7 +8,8 @@ Updated: 2026-12-22
 - `VERSION = "2.6.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py` carry the same identifier.
 - Default port: **8781**, loopback only (`127.0.0.1`).
-- No uncommitted-work tracking: the folder is not a Git repository.
+- Git repo: `sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`. Initial commit `cdd12a7` pushed 2026-12-22. `Input/`, `Workspace/`, `settings.json` and bytecode are ignored via `.gitignore`.
+- Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF; original workbook is not changed).
 
 ## V2.6.0 additions
 

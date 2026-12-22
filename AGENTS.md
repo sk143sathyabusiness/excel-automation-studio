@@ -1,8 +1,9 @@
 <!-- PROJECTMEMORY:START -->
 # ProjectMemory — Excel Automation Studio
 
-Read `.ai/STATE.md` and `.ai/HANDOVER.md` before work. This project is not a Git
-repository; there is no commit history to rely on.
+Read `.ai/STATE.md` and `.ai/HANDOVER.md` before work. Git repo:
+`sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`.
+`Input/`, `Workspace/`, `settings.json` and bytecode are ignored and never committed.
 
 ## What this project is
 
