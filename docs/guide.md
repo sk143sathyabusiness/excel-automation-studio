@@ -1,3 +1,13 @@
+# V2.7.0 — Workflow and schedule management
+
+- Saved workflows have **Delete**. Deleting a workflow also deletes its daily schedules. Built-in templates (Atlas PPC and A5 Towel) cannot be deleted.
+- **Duplicate** now saves a copy at once (`<name> copy`, then `copy 2`, ...) and refreshes the list.
+- Daily schedules show as cards with **Run now** and **Delete**. Run now prepares the same read-only preview as the scheduled time; nothing is saved until approval. Delete removes only your own schedule.
+- New backend calls: `POST /api/delete-workflow`, `POST /api/delete-schedule`, `POST /api/run-schedule`.
+- Release identifiers updated to 2.7.0. Default URL remains http://127.0.0.1:8781.
+
+---
+
 # V2.6.0 — Sum-by-key copy mode and old-vs-new compare
 
 - New copy mode **Sum by key (aggregate copy)** in the operations panel. The destination is one row per match key; many filtered source rows are combined before writing. Aggregates: Sum, Highest, Lowest, Count non-blank, First row, Last row, Latest date, Earliest date. Existing formula protection, duplicate guards, blank-source policy, conditional IF and nonnegative-integer rules still apply. Appending is not available in grouped mode; unmatched source rows are reported.

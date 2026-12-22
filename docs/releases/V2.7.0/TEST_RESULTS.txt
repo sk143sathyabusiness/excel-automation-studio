@@ -1,0 +1,15 @@
+Excel Automation Studio V2.7.0 — test results (2026-12-22, Windows, Python 3.14)
+
+- Python unit/integration tests: 130 tests, OK.
+  Includes test_workflow_and_schedule_management (workflow delete, built-in
+  protection, schedule run now, schedule delete, owner check) and
+  test_version.py (five version locations match 2.7.0).
+- node --check web/app.js: OK.
+- node tests/test_prompt.js: 25 prompt parser tests passed.
+- node tests/test_eta.js: passed.
+- python tests/smoke_http.py: passed.
+- CI workflow (GitHub Actions, ubuntu-latest): checked on push.
+- Release workflow: source ZIP built and attached when tag v2.7.0 is pushed.
+
+Not verified here: live-browser click of the new Delete / Duplicate / Run now
+buttons; real Windows installer and LAN deployment.

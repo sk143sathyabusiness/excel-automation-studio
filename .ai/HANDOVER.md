@@ -62,6 +62,14 @@ Updated: 2026-12-22
   diagnosed as a UI bug.
 - No `graphify-out/` graph exists in this project.
 
+## V2.7.0 notes
+
+- New routes: `/api/delete-workflow`, `/api/delete-schedule`, `/api/run-schedule`.
+  Covered by `test_workflow_and_schedule_management` (backend only). The new
+  Delete / Duplicate / Run now buttons were not clicked in a live browser.
+- Built-in template names are listed in `studio.BUILTIN_WORKFLOWS`; if a new
+  template file is seeded in `studio.py`, add its name there too.
+
 ## Release checklist (when bumping version)
 
 - Update `VERSION` in `studio.py`, `CLIENT_VERSION` in `web/app.js`, version text

@@ -71,6 +71,24 @@ class Integration(unittest.TestCase):
   f=self.tmp/'plain.xlsx';W.xlsx_export(f,['Text','Number','Flag','Empty'],[['=1+1',2.5,True,None],['a<b & c\x00',7,False,'']])
   t=W.load(f,'Results',1);self.assertEqual([r['values'] for r in t['rows']],[['=1+1',2.5,True,None],['a<b & c',7,False,None]])
   self.assertEqual(W.discover(f)[0]['name'],'Results')
+ def test_workflow_and_schedule_management(self):
+  name='test-wf-'+uuid.uuid4().hex;owner='test-sched-'+uuid.uuid4().hex
+  try:
+   S.workflow_save(name,{'pairs':[self.p],'outputs':['original']})
+   with S.connect() as c:c.execute('INSERT OR REPLACE INTO schedules VALUES (?,?,?,?,?)',(name,'09:00',1,'',owner))
+   for builtin in ('Atlas PPC — Overall Meeting','A5 Towel — Sum by key copy'):
+    with self.assertRaisesRegex(ValueError,'Built-in'):S.workflow_delete(builtin)
+   with self.assertRaisesRegex(ValueError,'not found'):S.schedule_delete(name,'other-'+owner)
+   r=S.schedule_run(name,owner);self.runs.append(r['id']);self.assertEqual(r['pairs'][0]['summary']['updates'],1)
+   S.schedule_delete(name,owner)
+   with self.assertRaisesRegex(ValueError,'not found'):S.schedule_run(name,owner)
+   with S.connect() as c:c.execute('INSERT OR REPLACE INTO schedules VALUES (?,?,?,?,?)',(name,'09:00',1,'',owner))
+   S.workflow_delete(name)
+   with S.connect() as c:
+    self.assertIsNone(c.execute('SELECT 1 FROM workflows WHERE name=?',(name,)).fetchone());self.assertIsNone(c.execute('SELECT 1 FROM schedules WHERE name=?',(name,)).fetchone())
+   with self.assertRaisesRegex(ValueError,'not found'):S.workflow_delete(name)
+  finally:
+   with S.connect() as c:c.execute('DELETE FROM workflows WHERE name=?',(name,));c.execute('DELETE FROM schedules WHERE name=?',(name,))
  def test_stale(self):
   p=self.preview();self.d.write_text('ID,Qty,Date,Status\na,10,,RUNNING\n');
   with self.assertRaisesRegex(ValueError,'changed'):S.approve(p['id'],self.owner)

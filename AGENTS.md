@@ -7,7 +7,7 @@ Read `.ai/STATE.md` and `.ai/HANDOVER.md` before work. Git repo:
 
 ## What this project is
 
-Universal Excel Automation Studio V2.6.0 is a local browser application for Windows.
+Universal Excel Automation Studio V2.7.0 is a local browser application for Windows.
 It matches, filters, transforms and updates Excel workbooks only after an explicit
 preview and approval. Main use case: built-in Atlas PPC workflow that updates
 `STITCHED QTY` in an "OVER ALL MEETING" workbook from a "NON-WD" DPR workbook.
@@ -38,7 +38,7 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
 - `studio.py`: HTTP backend, SQLite (workflows, runs, events, schedules, prompt
   library), preview/approve/revise/restore, backups, reports, drives, LAN auth,
   plus `compare` (`POST /api/compare`, read-only old-vs-new diff).
-  `VERSION = "2.6.0"` must match `web/app.js` `CLIENT_VERSION`, `web/index.html`,
+  `VERSION = "2.7.0"` must match `web/app.js` `CLIENT_VERSION`, `web/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py`; boot templates are registered in
   `studio.py` (Atlas PPC and A5 Towel copy).
 - `engine.py`: pure rule engine — `filter_ok`, `transform`, `key`, `plan`,

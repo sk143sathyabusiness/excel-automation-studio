@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Excel Automation Studio V2.6.0 - isolated release
+echo Excel Automation Studio V2.7.0 - isolated release
 echo Default URL: http://127.0.0.1:8781
 echo Running from: %CD%
 if not exist ".venv\Scripts\python.exe" (
@@ -15,9 +15,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" -c "import pyxlsb; assert pyxlsb.__version__ == '1.0.10'; import studio; assert studio.VERSION == '2.6.0'"
+".venv\Scripts\python.exe" -c "import pyxlsb; assert pyxlsb.__version__ == '1.0.10'; import studio; assert studio.VERSION == '2.7.0'"
 if errorlevel 1 (
-  echo Dependency or release verification failed. Extract the complete V2.6.0 package and run Setup.bat.
+  echo Dependency or release verification failed. Extract the complete V2.7.0 package and run Setup.bat.
   pause
   exit /b 1
 )

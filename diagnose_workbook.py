@@ -7,7 +7,7 @@ def main():
     W.ALLOW_LEGACY_COM_READ=False
     if len(sys.argv)>1:p=Path(sys.argv[1].strip('"')).expanduser().resolve()
     else:p=Path(input('Paste the full workbook path (or drag the file here), then Enter: ').strip().strip('"')).expanduser().resolve()
-    report={'version':'2.6.0','path':str(p),'mode':'read-only, no COM','stages':[]}
+    report={'version':'2.7.0','path':str(p),'mode':'read-only, no COM','stages':[]}
     code=0
     try:
         start=time.perf_counter();info=W.reader_info(p);report.update(info);print(info['reader'],flush=True)

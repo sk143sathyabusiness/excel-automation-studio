@@ -9,7 +9,7 @@ from contextlib import contextmanager
 import engine as E
 import workbooks as W
 import gridview as G
-VERSION="2.6.0"
+VERSION="2.7.0"
 ROOT=Path(__file__).resolve().parent
 DATA=ROOT/'Workspace'; DATA.mkdir(exist_ok=True)
 for n in ('Reports','Backups','Uploads','Workflows'): (DATA/n).mkdir(exist_ok=True)
@@ -380,9 +380,26 @@ def restore(run,owner):
         with connect() as c:c.execute('DELETE FROM events WHERE run=?',(run,))
         log(run,owner,'restored',{'restored':[r['original'] for r in records]});return {'status':'restored'}
 
+BUILTIN_WORKFLOWS=('Atlas PPC — Overall Meeting','A5 Towel — Sum by key copy')
 def workflow_save(name,config):
     if not isinstance(config,dict) or not config.get('pairs'):raise ValueError('Workflow needs sheet pairs')
     with connect() as c:c.execute('INSERT OR REPLACE INTO workflows VALUES (?,?)',(name, json.dumps(config,ensure_ascii=False)))
+def workflow_delete(name):
+    if not isinstance(name,str) or not name.strip():raise ValueError('Choose a saved workflow')
+    if name in BUILTIN_WORKFLOWS:raise ValueError('Built-in templates cannot be deleted')
+    with connect() as c:
+        changed=c.execute('DELETE FROM workflows WHERE name=?',(name,)).rowcount
+        c.execute('DELETE FROM schedules WHERE name=?',(name,))
+    if changed!=1:raise ValueError('Workflow not found')
+def schedule_delete(name,owner):
+    with connect() as c:changed=c.execute('DELETE FROM schedules WHERE name=? AND owner=?',(name,owner)).rowcount
+    if changed!=1:raise ValueError('Schedule not found')
+def schedule_run(name,owner):
+    with connect() as c:
+        if not c.execute('SELECT 1 FROM schedules WHERE name=? AND owner=?',(name,owner)).fetchone():raise ValueError('Schedule not found')
+        w=c.execute('SELECT config FROM workflows WHERE name=?',(name,)).fetchone()
+    if not w:raise ValueError('Workflow not found')
+    return preview(json.loads(w[0]),owner,True)
 
 def schedule_loop():
     while True:
@@ -505,6 +522,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({'status':'cancelled'})
             if p=='/api/restore':return self.reply(restore(d['id'],user))
             if p=='/api/save-workflow':workflow_save(str(d['name']).strip() or 'Untitled',d['config']);return self.reply({'status':'saved'})
+            if p=='/api/delete-workflow':workflow_delete(str(d.get('name') or '').strip());return self.reply({'status':'deleted'})
+            if p=='/api/delete-schedule':schedule_delete(d.get('name'),user);return self.reply({'status':'deleted'})
+            if p=='/api/run-schedule':return self.reply(schedule_run(d.get('name'),user))
             if p=='/api/schedule':
                 if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',d['at']):raise ValueError('Use HH:MM')
                 with connect() as c:

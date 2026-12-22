@@ -4,13 +4,25 @@ Updated: 2026-12-22
 
 ## Current version
 
-- Release: **V2.6.0** — Sum-by-key (aggregate copy) mode and read-only old-vs-new compare.
-- `VERSION = "2.6.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
+- Release: **V2.7.0** — workflow and schedule management (delete, duplicate saves a copy, run schedule now).
+- `VERSION = "2.7.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py` carry the same identifier.
 - Default port: **8781**, loopback only (`127.0.0.1`).
 - Git repo: `sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`. Initial commit `cdd12a7` pushed 2026-12-22. `Input/`, `Workspace/`, `settings.json` and bytecode are ignored via `.gitignore`.
 - Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF, plus `zip` = all four formats + `1-exceptions.csv`; original workbook is not changed). The exceptions link shows in `#resultLinks` when exceptions > 0.
-- Repo extras (2026-12-22): `.github/workflows/ci.yml` (Python tests, Node checks, HTTP smoke), `.github/workflows/release.yml` (source ZIP + GitHub Release on tags `v*`), `tests/test_version.py` (version consistency across `studio.py`, `web/app.js`, `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py`), `.gitattributes`. Docs: short `README.md`, full guide `docs/guide.md`, release records under `docs/releases/V2.6.0/` and `docs/releases/V2.5.0/`. Verified: 129 Python tests OK, 25 prompt tests, ETA check, HTTP smoke, real-file preview + xlsx/csv/json/pdf/zip downloads (159 exceptions; Input hashes unchanged).
+- Repo extras (2026-12-22): `.github/workflows/ci.yml` (Python tests, Node checks, HTTP smoke), `.github/workflows/release.yml` (source ZIP + GitHub Release on tags `v*`), `tests/test_version.py` (version consistency across `studio.py`, `web/app.js`, `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py`), `.gitattributes`. Docs: short `README.md`, full guide `docs/guide.md`, release records under `docs/releases/V2.7.0/`, `V2.6.0/` and `V2.5.0/`. Verified: 130 Python tests OK, 25 prompt tests, ETA check, HTTP smoke.
+
+## V2.7.0 additions
+
+- `studio.workflow_delete(name)` + `POST /api/delete-workflow`: deletes a saved
+  workflow and its schedules; `BUILTIN_WORKFLOWS` (Atlas PPC, A5 Towel) cannot be
+  deleted.
+- `studio.schedule_delete(name, owner)` + `POST /api/delete-schedule`: owner-checked.
+- `studio.schedule_run(name, owner)` + `POST /api/run-schedule`: creates a normal
+  read-only preview (`scheduled=True`) for the schedule's workflow.
+- Frontend `loadWorkflows()`: Delete button for non-built-in workflows; Duplicate
+  saves a unique copy at once; schedule cards show Run now and Delete.
+- Tests: `test_workflow_and_schedule_management` in `tests/test_studio.py`.
 
 ## V2.6.0 additions
 
@@ -64,7 +76,7 @@ Updated: 2026-12-22
 
 ## Verified vs unverified
 
-Recorded in `RELEASE_TEST_RESULTS.txt` and `AUDIT_REPORT.md`:
+Earlier release records are in `docs/releases/V2.6.0/` (`TEST_RESULTS.txt`, `AUDIT_REPORT.md`); V2.7.0 records are in `docs/releases/V2.7.0/`:
 
 - V2.6.0 (Windows, Python 3.14 with reportlab 5.1.3 + pyxlsb 1.0.10 in user
   site-packages, no `.venv`): 125 Python tests (29 new in `test_aggregate.py`),

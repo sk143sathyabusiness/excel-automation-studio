@@ -1,4 +1,4 @@
-# Excel Automation Studio V2.6.0
+# Excel Automation Studio V2.7.0
 
 A local web app that copies, updates and cleans data between Excel sheets. It
 previews every change before it saves anything. Files stay on your computer.
@@ -14,6 +14,8 @@ previews every change before it saves anything. Files stay on your computer.
   the saved cells on disk, with one-click restore.
 - Exports the preview results as XLSX, CSV, JSON or PDF. "All formats (ZIP)"
   also includes the exceptions list.
+- Saves reusable workflows and daily schedules. You can duplicate, delete,
+  export and import them. Run a schedule now when you do not want to wait.
 - Supports XLSX, XLSM, XLSB, XLS, CSV and ODS workbooks. Modern formats are
   read without Excel.
 
@@ -38,10 +40,11 @@ other formats, but it cannot save Excel files without Windows desktop Excel.
 
 - [Full guide](docs/guide.md): setup, templates, prompt assistant, workflow
   fields, outputs, backups, LAN mode, limits and testing.
-- [V2.6.0 release notes](docs/releases/V2.6.0/RELEASE_NOTES.md)
-- [V2.6.0 audit report](docs/releases/V2.6.0/AUDIT_REPORT.md)
-- [V2.6.0 test results](docs/releases/V2.6.0/TEST_RESULTS.txt)
-- Older releases: [V2.5.0](docs/releases/V2.5.0/RELEASE_NOTES.md)
+- [V2.7.0 release notes](docs/releases/V2.7.0/RELEASE_NOTES.md)
+- [V2.7.0 audit report](docs/releases/V2.7.0/AUDIT_REPORT.md)
+- [V2.7.0 test results](docs/releases/V2.7.0/TEST_RESULTS.txt)
+- Older releases: [V2.6.0](docs/releases/V2.6.0/RELEASE_NOTES.md),
+  [V2.5.0](docs/releases/V2.5.0/RELEASE_NOTES.md)
 
 ## Tests
 
@@ -53,7 +56,7 @@ node tests/test_eta.js
 python tests/smoke_http.py
 ```
 
-CI runs these checks on every push to `main`. A tag like `v2.6.0` builds a
+CI runs these checks on every push to `main`. A tag like `v2.7.0` builds a
 source ZIP and attaches it to a GitHub Release.
 
 ## Checks and safety
