@@ -1,12 +1,13 @@
 use axum::{
     extract::{Json as AxumJson, State},
     http::StatusCode,
+    middleware::{self, Next},
+    response::IntoResponse,
     routing::{get, post},
     Json, Router,
 };
 use serde::Serialize;
 use std::net::SocketAddr;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 use tower_http::cors::{Any, CorsLayer};
@@ -45,16 +46,28 @@ struct AppState {
     allowed_origins: Vec<String>,
 }
 
-fn get_db_path() -> PathBuf {
-    // Use /tmp as fallback for Render compatibility
-    let dir = std::env::var("EAS_DATA_DIR").unwrap_or_else(|_ | "workspace".to_string());
-    let path = if dir.starts_with('/') {
-        PathBuf::from(&dir)
-    } else {
-        // Relative path: use /tmp as base for Render
-        std::path::PathBuf::from("/tmp").join(&dir)
-    };
-    // Ensure parent directory exists
+// Middleware that adds X-Studio-Version header to ALL responses
+async fn add_version_header(
+    req: axum::http::Request<axum::body::Body>,
+    next: Next,
+) -> axum::response::Response {
+    let mut response = next.run(req).await;
+    // Only add if not already present
+    if !response.headers().contains_key("X-Studio-Version") {
+        let _ = response
+            .headers_mut()
+            .insert("X-Studio-Version", axum::http::HeaderValue::from_static(VERSION));
+    }
+    response
+}
+
+fn json_response<T: Serialize + Clone>(data: T) -> (StatusCode, Json<T>) {
+    (StatusCode::OK, Json(data))
+}
+
+fn get_db_path() -> std::path::PathBuf {
+    let dir = std::env::var("EAS_DATA_DIR").unwrap_or_else(|_| "workspace".to_string());
+    let path = std::path::PathBuf::from("/tmp").join(&dir);
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -63,10 +76,8 @@ fn get_db_path() -> PathBuf {
 
 #[tokio::main]
 async fn main() {
-    // Initialize logging
     tracing_subscriber::fmt::init();
 
-    // Environment configuration
     let hosted = std::env::var("EAS_HOSTED").unwrap_or_default().to_lowercase() == "1";
     let allowed_origins: Vec<String> = std::env::var("EAS_ALLOWED_ORIGINS")
         .unwrap_or_default()
@@ -78,16 +89,14 @@ async fn main() {
     let access_key = std::env::var("EAS_ACCESS_KEY").ok();
 
     let db_path = get_db_path();
-
-    // Open/create database
     let conn = Connection::open(&db_path)
         .or_else(|_| Connection::open_in_memory())
         .expect("Failed to open database");
     let _ = conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS workflows(name TEXT PRIMARY KEY, config TEXT NOT NULL);\n\
-         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, created TEXT, owner TEXT, status TEXT, detail TEXT);\n\
-         CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, run TEXT);\n\
-         CREATE TABLE IF NOT EXISTS schedules(name TEXT PRIMARY KEY, at TEXT, enabled INTEGER, last TEXT, owner TEXT);\n\
+        "CREATE TABLE IF NOT EXISTS workflows(name TEXT PRIMARY KEY, config TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, created TEXT, owner TEXT, status TEXT, detail TEXT);
+         CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, run TEXT);
+         CREATE TABLE IF NOT EXISTS schedules(name TEXT PRIMARY KEY, at TEXT, enabled INTEGER, last TEXT, owner TEXT);
          CREATE TABLE IF NOT EXISTS prompt_library(owner TEXT, kind TEXT, name TEXT, data TEXT, PRIMARY KEY(owner,kind,name));"
     );
 
@@ -133,6 +142,7 @@ async fn main() {
         .route("/api/schedule", post(schedule))
         .route("/api/upload", post(upload))
         .with_state(state)
+        .layer(middleware::from_fn(add_version_header))
         .layer(cors);
 
     let port: u16 = std::env::var("PORT")
@@ -140,8 +150,7 @@ async fn main() {
         .parse()
         .unwrap_or(8781);
 
-    let host = std::env::var("EAS_HOST")
-        .unwrap_or_else(|_| "0.0.0.0".to_string());
+    let host = std::env::var("EAS_HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
 
     let addr: SocketAddr = format!("{}:{}", host, port).parse().unwrap();
     println!("Excel Automation Studio V{}: http://{} | backend: rust", VERSION, addr);
@@ -156,15 +165,15 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn healthz() -> Json<HealthResponse> {
-    Json(HealthResponse { status: "ok", version: VERSION })
+async fn healthz() -> (StatusCode, Json<HealthResponse>) {
+    json_response(HealthResponse { status: "ok", version: VERSION })
 }
 
-async fn bootstrap(State(state): State<AppState>) -> Json<BootstrapResponse> {
+async fn bootstrap(State(state): State<AppState>) -> (StatusCode, Json<BootstrapResponse>) {
     let cloud = state.hosted;
     let access_key_required = state.access_key.is_some();
 
-    Json(BootstrapResponse {
+    let body = BootstrapResponse {
         token: Uuid::new_v4().to_string(),
         user: "local".to_string(),
         files: vec![],
@@ -177,11 +186,15 @@ async fn bootstrap(State(state): State<AppState>) -> Json<BootstrapResponse> {
         version: VERSION.to_string(),
         legacy_com_read: false,
         read_mode: "portable-first, no automatic COM fallback".to_string(),
-    })
+    };
+
+    json_response(body)
 }
 
-async fn list_files() -> Json<Vec<String>> { Json(vec![]) }
-async fn list_workflows(State(state): State<AppState>) -> Json<Vec<serde_json::Value>> {
+// All other handlers return (StatusCode, Json<T>) - same pattern
+
+async fn list_files() -> (StatusCode, Json<Vec<String>>) { json_response(vec![]) }
+async fn list_workflows(State(state): State<AppState>) -> (StatusCode, Json<Vec<serde_json::Value>>) {
     let db = state.db.lock().unwrap();
     let mut stmt = db.prepare("SELECT name, config FROM workflows ORDER BY name").unwrap();
     let rows = stmt.query_map([], |row| {
@@ -194,31 +207,31 @@ async fn list_workflows(State(state): State<AppState>) -> Json<Vec<serde_json::V
     for row in rows {
         result.push(row.unwrap());
     }
-    Json(result)
+    json_response(result)
 }
-async fn history() -> Json<Vec<serde_json::Value>> { Json(vec![]) }
-async fn schedules() -> Json<Vec<serde_json::Value>> { Json(vec![]) }
-async fn prompt_library_get() -> Json<Vec<serde_json::Value>> { Json(vec![]) }
-async fn latest() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn discover() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn sheet() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn grid_page() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn grid_values() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn row_page() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn values() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn preview_post() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn compare() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn preview_export() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn revise() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn prompt_library_post() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn approve() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn cancel() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn restore() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn save_workflow(AxumJson(body): AxumJson<serde_json::Value>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({ "status": "Not implemented", "received": body }))
+async fn history() -> (StatusCode, Json<Vec<serde_json::Value>>) { json_response(vec![]) }
+async fn schedules() -> (StatusCode, Json<Vec<serde_json::Value>>) { json_response(vec![]) }
+async fn prompt_library_get() -> (StatusCode, Json<Vec<serde_json::Value>>) { json_response(vec![]) }
+async fn latest() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn discover() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn sheet() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn grid_page() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn grid_values() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn row_page() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn values() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn preview_post() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn compare() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn preview_export() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn revise() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn prompt_library_post() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn approve() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn cancel() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn restore() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn save_workflow(AxumJson(body): AxumJson<serde_json::Value>) -> (StatusCode, Json<serde_json::Value>) {
+    json_response(serde_json::json!({ "status": "Not implemented", "received": body }))
 }
-async fn delete_workflow() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn delete_schedule() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn run_schedule() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn schedule() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
-async fn upload() -> Json<serde_json::Value> { Json(serde_json::json!({ "error": "Not implemented" })) }
+async fn delete_workflow() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not found" })) }
+async fn delete_schedule() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not found" })) }
+async fn run_schedule() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn schedule() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
+async fn upload() -> (StatusCode, Json<serde_json::Value>) { json_response(serde_json::json!({ "error": "Not implemented" })) }
