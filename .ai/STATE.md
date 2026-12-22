@@ -4,13 +4,34 @@ Updated: 2026-12-22
 
 ## Current version
 
-- Release: **V2.7.0** — workflow and schedule management (delete, duplicate saves a copy, run schedule now).
-- `VERSION = "2.7.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
+- Release: **V2.8.0** — cloud hosting: static frontend for Cloudflare Pages, API backend for Render, pure-Python XLSX/XLSM saver.
+- `VERSION = "2.8.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py` carry the same identifier.
 - Default port: **8781**, loopback only (`127.0.0.1`).
 - Git repo: `sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`. Initial commit `cdd12a7` pushed 2026-12-22. `Input/`, `Workspace/`, `settings.json` and bytecode are ignored via `.gitignore`.
 - Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF, plus `zip` = all four formats + `1-exceptions.csv`; original workbook is not changed). The exceptions link shows in `#resultLinks` when exceptions > 0.
 - Repo extras (2026-12-22): `.github/workflows/ci.yml` (Python tests, Node checks, HTTP smoke), `.github/workflows/release.yml` (source ZIP + GitHub Release on tags `v*`), `tests/test_version.py` (version consistency across `studio.py`, `web/app.js`, `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py`), `.gitattributes`. Docs: short `README.md`, full guide `docs/guide.md`, release records under `docs/releases/V2.7.0/`, `V2.6.0/` and `V2.5.0/`. Verified: 130 Python tests OK, 25 prompt tests, ETA check, HTTP smoke.
+
+## V2.8.0 additions
+
+- `xlsx_patch.py` + `workbooks.apply_group` routing on non-Windows: approved XLSX/XLSM
+  cell changes, formula-free template-row appends, new sheets; cells verified after
+  save; original restored on failure. `studio.approve` pre-check allows `.xlsx`/`.xlsm`
+  on non-Windows.
+- `studio.py` env config: `EAS_HOSTED`, `EAS_ALLOWED_ORIGINS` (CORS allow list,
+  wildcard patterns), `EAS_ACCESS_KEY` (auto-generated in cloud mode if unset, printed
+  at startup), `EAS_DATA_DIR`, `EAS_HOST`/`PORT`; `/healthz` (open), `GET /api/workbook`
+  (validated download), `OPTIONS` preflight, `Denied` -> HTTP 401 with
+  `access_required`, bootstrap `cloud`/`mode`/`access_key_required`. Cloud mode keeps
+  only `DATA/Uploads` in `ROOTS`.
+- `web/config.js` (`window.EAS_API_BASE`, `?api=` override), `web/app.js` API base,
+  access-key prompt stored in localStorage, cloud-aware file panel, saved-workbook
+  download links in receipt and history, `web/_headers`.
+- Deploy files: `render.yaml` (Starter + 1 GB disk at `/var/data`, `/healthz`),
+  `wrangler.toml` (`pages_build_output_dir = "web"`), `docs/DEPLOY.md`, release
+  notes `docs/releases/V2.8.0/`.
+- Tests: `tests/test_cloud_hosting.py` (XLSX patch changes/append/new sheet, formula
+  guard, hosted CORS/key/healthz/download/upload), `tests/test_version.py` message check.
 
 ## V2.7.0 additions
 

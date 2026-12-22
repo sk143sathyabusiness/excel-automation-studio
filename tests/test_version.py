@@ -18,7 +18,7 @@ class Version(unittest.TestCase):
             self.assertRegex(text, pattern, f'{name} does not use studio.py VERSION {studio}')
         assets = set(re.findall(r'\?v=([0-9][0-9A-Za-z.\-]*)', (ROOT / 'web/index.html').read_text(encoding='utf-8')))
         self.assertEqual(assets, {studio}, 'web/index.html asset links must use the current version')
-        self.assertIn(f'Wrong backend version. Close the old Studio launcher, launch V{studio}', (ROOT / 'web/app.js').read_text(encoding='utf-8'))
+        self.assertIn(f'Wrong backend version. This page is V{studio} and needs the matching backend', (ROOT / 'web/app.js').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

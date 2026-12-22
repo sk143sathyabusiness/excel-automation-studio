@@ -1,7 +1,9 @@
-# Excel Automation Studio V2.7.0
+# Excel Automation Studio V2.8.0
 
-A local web app that copies, updates and cleans data between Excel sheets. It
-previews every change before it saves anything. Files stay on your computer.
+A web app that copies, updates and cleans data between Excel sheets. It
+previews every change before it saves anything. Files stay on your computer in
+local mode. It can also run as a cloud app: static frontend on Cloudflare
+Pages, API backend on Render.
 
 ## What it does
 
@@ -17,11 +19,11 @@ previews every change before it saves anything. Files stay on your computer.
 - Saves reusable workflows and daily schedules. You can duplicate, delete,
   export and import them. Run a schedule now when you do not want to wait.
 - Supports XLSX, XLSM, XLSB, XLS, CSV and ODS workbooks. Modern formats are
-  read without Excel.
+  read without Excel. Without Excel, XLSX, XLSM and CSV saves also work.
 
-## Quick start
+## Quick start (local, Windows)
 
-Windows, Python 3.11 or newer:
+Python 3.11 or newer:
 
 1. Download the release ZIP from
    [Releases](https://github.com/sk143sathyabusiness/excel-automation-studio/releases),
@@ -33,16 +35,26 @@ Windows, Python 3.11 or newer:
 First use copies of your production workbooks. Keep real workbooks out of Git:
 `Input/` and `Workspace/` are ignored.
 
-On macOS or Linux, the app runs with CSV files only. It can read and preview
-other formats, but it cannot save Excel files without Windows desktop Excel.
+## Cloud hosting (Cloudflare Pages + Render)
+
+The frontend is the static site in `web/`. The backend is the Python API in the
+repository root. Step-by-step setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+- **Frontend:** Cloudflare Pages, connected to this GitHub repository. Build
+  command empty, output directory `web`. Set the Render URL in `web/config.js`.
+- **Backend:** Render web service or Blueprint (`render.yaml`). It needs
+  `EAS_ALLOWED_ORIGINS`, `EAS_ACCESS_KEY` and a data folder for uploads.
+- Without Windows Excel (Linux/Render), XLSX, XLSM and CSV saves work. XLS/XLSB
+  original saves and full-sheet PDF still need Windows desktop Excel.
 
 ## Documentation
 
+- [Deploy guide](docs/DEPLOY.md): Cloudflare Pages + Render setup, folder
+  structure, limits.
 - [Full guide](docs/guide.md): setup, templates, prompt assistant, workflow
   fields, outputs, backups, LAN mode, limits and testing.
+- [V2.8.0 release notes](docs/releases/V2.8.0/RELEASE_NOTES.md)
 - [V2.7.0 release notes](docs/releases/V2.7.0/RELEASE_NOTES.md)
-- [V2.7.0 audit report](docs/releases/V2.7.0/AUDIT_REPORT.md)
-- [V2.7.0 test results](docs/releases/V2.7.0/TEST_RESULTS.txt)
 - Older releases: [V2.6.0](docs/releases/V2.6.0/RELEASE_NOTES.md),
   [V2.5.0](docs/releases/V2.5.0/RELEASE_NOTES.md)
 
@@ -51,17 +63,19 @@ other formats, but it cannot save Excel files without Windows desktop Excel.
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
 node --check web/app.js
+node --check web/config.js
 node tests/test_prompt.js
 node tests/test_eta.js
 python tests/smoke_http.py
 ```
 
-CI runs these checks on every push to `main`. A tag like `v2.7.0` builds a
+CI runs these checks on every push to `main`. A tag like `v2.8.0` builds a
 source ZIP and attaches it to a GitHub Release.
 
 ## Checks and safety
 
 - No writes during preview. Formula cells are protected by default.
 - Local mode requires the correct Host header and a CSRF token for changes.
+- Cloud mode checks the browser origin and needs a shared access key.
 - CSV exports guard against formula injection.
 - LAN mode (optional) uses HTTPS and password login.

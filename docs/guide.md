@@ -1,3 +1,14 @@
+# V2.8.0 — Cloud hosting: Cloudflare Pages frontend + Render backend
+
+- The frontend in `web/` is now a deployable static site for **Cloudflare Pages**. `web/config.js` holds the backend URL (`window.EAS_API_BASE`); `?api=<url>` overrides it for a test. `wrangler.toml` and `web/_headers` are included.
+- The backend is ready for **Render** (Linux): `render.yaml` Blueprint, `PORT` support, `EAS_DATA_DIR` persistent data folder, `/healthz` health check, CORS for `EAS_ALLOWED_ORIGINS`, and a shared access key (`EAS_ACCESS_KEY`, sent as `X-Studio-Key`). The page asks for the key on first use and stores it in the browser.
+- Cloud mode hides the local-only server path and "automatic latest file" boxes. After a save, **Download saved workbook** appears in the receipt and in Run history.
+- New pure-Python XLSX/XLSM saver (`xlsx_patch.py`) used when Windows Excel is not available: approved cell changes, append from a formula-free template row, and new worksheets. Formula cells are still protected. `.xls`/`.xlsb` original saves and full-sheet PDF still need Windows desktop Excel.
+- Step-by-step setup and folder structure: `docs/DEPLOY.md`.
+- Release identifiers updated to 2.8.0. Local mode and the default URL http://127.0.0.1:8781 are unchanged.
+
+---
+
 # V2.7.0 — Workflow and schedule management
 
 - Saved workflows have **Delete**. Deleting a workflow also deletes its daily schedules. Built-in templates (Atlas PPC and A5 Towel) cannot be deleted.

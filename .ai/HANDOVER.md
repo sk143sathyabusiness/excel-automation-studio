@@ -62,6 +62,25 @@ Updated: 2026-12-22
   diagnosed as a UI bug.
 - No `graphify-out/` graph exists in this project.
 
+## V2.8.0 notes
+
+- Cloud split: frontend = `web/` (Cloudflare Pages, output dir `web`), backend =
+  repo root on Render (`render.yaml`). Setup guide: `docs/DEPLOY.md`. Version
+  set in `web/config.js` is not a version file; the five version locations are
+  unchanged in count.
+- Cloud env: `EAS_HOSTED`, `EAS_ALLOWED_ORIGINS`, `EAS_ACCESS_KEY`, `EAS_DATA_DIR`,
+  `EAS_HOST`/`PORT`. With cloud mode and no key, the server generates one and prints
+  it; tests set globals directly in `tests/test_cloud_hosting.py`.
+- Non-Windows XLSX/XLSM saves go through `xlsx_patch.py` (regex/string edits to
+  sheet XML, full ZIP copy, `fullCalcOnLoad`, verify cells, restore original on
+  error). Windows still uses COM via `workbooks.excel()`. New sheet works; append
+  template row with formulas is rejected on Linux. `pdf_full` still COM-only.
+- The frontend calls `API_BASE + '/api/' + p`; downloads add `key=` when an access
+  key is stored. Mock smoke scripts rely on empty API base and unchanged `/api/` path.
+- Not verified live: Cloudflare Pages deploy, Render deploy, real browser against
+  the hosted backend, big real-workbook save via `xlsx_patch.py` (only temp copies
+  are safe for tests).
+
 ## V2.7.0 notes
 
 - New routes: `/api/delete-workflow`, `/api/delete-schedule`, `/api/run-schedule`.

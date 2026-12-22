@@ -9,12 +9,24 @@ from contextlib import contextmanager
 import engine as E
 import workbooks as W
 import gridview as G
-VERSION="2.7.0"
+VERSION="2.8.0"
 ROOT=Path(__file__).resolve().parent
-DATA=ROOT/'Workspace'; DATA.mkdir(exist_ok=True)
+# Cloud hosting: EAS_HOSTED=1 / EAS_ALLOWED_ORIGINS enable cross-origin API use.
+HOSTED=os.environ.get('EAS_HOSTED','').lower() in ('1','true','yes')
+ALLOWED_ORIGINS=[x.strip().rstrip('/') for x in os.environ.get('EAS_ALLOWED_ORIGINS','').split(',') if x.strip()]
+if ALLOWED_ORIGINS:HOSTED=True
+ACCESS_KEY=os.environ.get('EAS_ACCESS_KEY','')
+GENERATED_KEY=False
+if HOSTED and not ACCESS_KEY:ACCESS_KEY=secrets.token_urlsafe(24);GENERATED_KEY=True
+DATA=Path(os.environ.get('EAS_DATA_DIR') or ROOT/'Workspace').expanduser().resolve(); DATA.mkdir(parents=True,exist_ok=True)
 for n in ('Reports','Backups','Uploads','Workflows'): (DATA/n).mkdir(exist_ok=True)
-(ROOT/'Input').mkdir(exist_ok=True)
-DB=DATA/'studio.db'; LOCK=threading.RLock(); PREVIEWS={}; TOKEN=secrets.token_urlsafe(32); LAN=False; USERS={}; ROOTS=[ROOT/'Input',DATA/'Uploads']; HOSTPORT='127.0.0.1:8781'
+if not HOSTED:(ROOT/'Input').mkdir(exist_ok=True)
+DB=DATA/'studio.db'; LOCK=threading.RLock(); PREVIEWS={}; TOKEN=secrets.token_urlsafe(32); LAN=False; USERS={}; ROOTS=[DATA/'Uploads'] if HOSTED else [ROOT/'Input',DATA/'Uploads']; HOSTPORT='127.0.0.1:8781'
+class Denied(PermissionError):pass
+def origin_allowed(origin):
+    if not origin:return False
+    origin=origin.rstrip('/')
+    return any(origin==p or ('*' in p and fnmatch.fnmatch(origin,p)) for p in ALLOWED_ORIGINS)
 
 @contextmanager
 def connect():
@@ -336,7 +348,7 @@ def approve(run,owner):
         if 'original' in outputs and any(c['event'] and c['event'] in used for x in obj['pairs'] for c in x['plan']['changes']):raise ValueError('An arithmetic event was already applied; rescan')
         for f in groups:
             if Path(f).with_name('~$'+Path(f).name).exists():raise PermissionError('Destination workbook appears locked: '+f)
-            if Path(f).suffix.lower()!='.csv' and sys.platform!='win32':raise RuntimeError('Native Excel saving requires Windows desktop Excel; preview and report export remain available')
+            if Path(f).suffix.lower() not in ('.csv','.xlsx','.xlsm') and sys.platform!='win32':raise RuntimeError('Native Excel saving for XLS/XLSB requires Windows desktop Excel; XLSX, XLSM, CSV saves, previews and report exports remain available')
         log(run,owner,'executing / verify if interrupted',{'files':list(groups)})
         try:
             # Produce reports from the approved preview before changing any original.
@@ -417,15 +429,29 @@ def schedule_loop():
         time.sleep(30)
 
 class Handler(BaseHTTPRequestHandler):
+    def cors(self):
+        origin=self.headers.get('Origin')
+        if origin and origin_allowed(origin):
+            self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin');self.send_header('Access-Control-Expose-Headers','X-Studio-Version, Content-Disposition')
+    def do_OPTIONS(self):
+        self.send_response(204);self.cors();self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type, X-Studio-Token, X-Studio-Client, X-Studio-Key');self.send_header('Access-Control-Max-Age','86400');self.send_header('Content-Length','0');self.end_headers()
     def reply(self,obj,status=200):
-        body=json.dumps(obj,ensure_ascii=False,default=str,allow_nan=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Studio-Version',VERSION);self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(body)
+        body=json.dumps(obj,ensure_ascii=False,default=str,allow_nan=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Studio-Version',VERSION);self.send_header('X-Content-Type-Options','nosniff');self.cors();self.end_headers();self.wfile.write(body)
     def file(self,p,download=False):
         data=p.read_bytes();types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.pdf':'application/pdf','.json':'application/json','.csv':'text/csv; charset=utf-8'};self.send_response(200);self.send_header('Content-Type',types.get(p.suffix,'application/octet-stream'));self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Studio-Version',VERSION);self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         if download:self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote(p.name))
-        self.end_headers();self.wfile.write(data)
+        self.cors();self.end_headers();self.wfile.write(data)
     def auth(self):
         client=self.headers.get('X-Studio-Client')
         if client and client!=VERSION:raise ValueError(f'Frontend/backend version mismatch: browser {client}, server {VERSION}. Open the new launcher URL and refresh.')
+        # Hosted mode: check the browser origin and optional shared access key.
+        if HOSTED:
+            origin=self.headers.get('Origin')
+            if origin and not origin_allowed(origin):raise Denied('Origin not allowed')
+            if ACCESS_KEY:
+                q=parse_qs(urlsplit(self.path).query);supplied=self.headers.get('X-Studio-Key','') or (q.get('key',[''])[0] if self.command=='GET' else '')
+                if not hmac.compare_digest(supplied,ACCESS_KEY):raise Denied('Access key required')
+            return 'local'
         # Host checks prevent DNS rebinding in local mode; CSRF token required for mutations.
         if not LAN:
             if self.headers.get('Host') not in (HOSTPORT,HOSTPORT.replace('127.0.0.1','localhost')):raise PermissionError('Invalid Host')
@@ -436,11 +462,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(401);self.send_header('WWW-Authenticate','Basic realm="Excel Studio", charset="UTF-8"');self.end_headers();return None
     def do_GET(self):
         try:
+            u=urlsplit(self.path);q=parse_qs(u.query);p=u.path
+            if p=='/healthz':return self.reply({'status':'ok','version':VERSION})
             user=self.auth()
             if user is None:return
-            u=urlsplit(self.path);q=parse_qs(u.query);p=u.path
-            if p in ('/','/app.js','/eta.js','/style.css','/excel-view.js','/prompt-parser.js','/prompt-assistant.js','/review-selection.js'):return self.file(ROOT/'web'/('index.html' if p=='/' else p[1:]))
-            if p=='/api/bootstrap':return self.reply({'token':TOKEN,'user':user,'files':list_files(),'lan':LAN,'windows':sys.platform=='win32','root':str(ROOT),'version':VERSION,'legacy_com_read':W.ALLOW_LEGACY_COM_READ,'read_mode':'portable-first, no automatic COM fallback'})
+            if p in ('/','/app.js','/config.js','/eta.js','/style.css','/excel-view.js','/prompt-parser.js','/prompt-assistant.js','/review-selection.js'):return self.file(ROOT/'web'/('index.html' if p=='/' else p[1:]))
+            if p=='/api/bootstrap':return self.reply({'token':TOKEN,'user':user,'files':list_files(),'lan':LAN,'cloud':HOSTED,'access_key_required':bool(ACCESS_KEY),'mode':'cloud' if HOSTED else ('lan' if LAN else 'local'),'windows':sys.platform=='win32','root':str(ROOT),'version':VERSION,'legacy_com_read':W.ALLOW_LEGACY_COM_READ,'read_mode':'portable-first, no automatic COM fallback'})
             if p=='/api/files':return self.reply(list_files())
             if p=='/api/workflows':
                 with connect() as c:return self.reply([{'name':r['name'],'config':json.loads(r['config'])} for r in c.execute('SELECT * FROM workflows ORDER BY name')])
@@ -456,7 +483,10 @@ class Handler(BaseHTTPRequestHandler):
                 run=q['id'][0];get_preview(run,user);name=q['name'][0];f=(DATA/'Reports'/run/name).resolve()
                 if f.parent!= (DATA/'Reports'/run).resolve() or not f.is_file():raise ValueError('Report not found')
                 return self.file(f,True)
+            if p=='/api/workbook':
+                return self.file(path(q['path'][0]),True)
             self.reply({'error':'Not found'},404)
+        except Denied as e:self.reply({'error':str(e),'access_required':True},401)
         except Exception as e:self.reply({'error':str(e)},400)
     def do_POST(self):
         try:
@@ -533,11 +563,13 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('INSERT OR REPLACE INTO schedules VALUES (?,?,?,?,?)',(d['name'],d['at'],int(bool(d['enabled'])),'',user))
                 return self.reply({'status':'saved'})
             self.reply({'error':'Not found'},404)
+        except Denied as e:self.reply({'error':str(e),'access_required':True},401)
         except Exception as e:self.reply({'error':str(e)},400)
 
 def main():
-    global LAN,USERS,ROOTS,HOSTPORT
-    ap=argparse.ArgumentParser();ap.add_argument('--port',type=int,default=8781);ap.add_argument('--legacy-excel-read',action='store_true',help='Explicitly allow legacy XLS/XLT COM reading; modern workbooks never use COM for reading');ap.add_argument('--no-browser',action='store_true');ap.add_argument('--lan-config');args=ap.parse_args();W.ALLOW_LEGACY_COM_READ=args.legacy_excel_read;host='127.0.0.1';HOSTPORT=f'{host}:{args.port}'
+    global LAN,USERS,ROOTS,HOSTPORT,HOSTED
+    ap=argparse.ArgumentParser();ap.add_argument('--port',type=int,default=int(os.environ.get('PORT') or 8781));ap.add_argument('--host',default=os.environ.get('EAS_HOST') or ('0.0.0.0' if os.environ.get('PORT') else '127.0.0.1'));ap.add_argument('--legacy-excel-read',action='store_true',help='Explicitly allow legacy XLS/XLT COM reading; modern workbooks never use COM for reading');ap.add_argument('--no-browser',action='store_true');ap.add_argument('--lan-config');args=ap.parse_args();W.ALLOW_LEGACY_COM_READ=args.legacy_excel_read;host=args.host;HOSTPORT=f'127.0.0.1:{args.port}'
+    if host not in ('127.0.0.1','localhost'):HOSTED=True
     config=ROOT/'settings.json'
     if config.exists():ROOTS.extend(Path(x).expanduser().resolve() for x in json.loads(config.read_text()) .get('allowed_folders',[]))
     if args.lan_config:
@@ -547,7 +579,10 @@ def main():
     except OSError as e:raise SystemExit(f'Studio {VERSION} could not start on port {args.port}: {e}. Close the previous Studio launcher, or use Launch-Studio.bat --port 8776. Do not close unrelated services.')
     if LAN:
         ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain(cfg['certificate'],cfg['key']);server.socket=ctx.wrap_socket(server.socket,server_side=True)
-    threading.Thread(target=schedule_loop,daemon=True).start();url=f'{"https" if LAN else "http"}://127.0.0.1:{args.port}';print(f'Excel Automation Studio V{VERSION}: {url} | installation: {ROOT}',flush=True)
+    threading.Thread(target=schedule_loop,daemon=True).start();url=f'{"https" if LAN else "http"}://{host if HOSTED else "127.0.0.1"}:{args.port}';print(f'Excel Automation Studio V{VERSION}: {url} | installation: {ROOT} | data: {DATA}',flush=True)
+    if HOSTED:
+        print(f'Cloud mode: allowed origins: {", ".join(ALLOWED_ORIGINS) or "same-origin only"}',flush=True)
+        if GENERATED_KEY:print(f'Access key (set EAS_ACCESS_KEY to keep it stable): {ACCESS_KEY}',flush=True)
     if not args.no_browser:webbrowser.open(url+'/?v='+VERSION)
     server.serve_forever()
 if __name__=='__main__':main()

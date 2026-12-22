@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  const fs=[{path:'source.csv',name:'source.csv',size:200},{path:'dest.csv',name:'dest.csv',size:200}];
  const headers=['ID','Quantity','Status'].map((name,i)=>({name,col:i+1,letter:'ABC'[i]}));
  window.fetch=async(url,opt)=>{let path=url.split('/api/')[1],d=opt.body?JSON.parse(opt.body):null,r;window.requests.push({path,d});
- if(path==='bootstrap')r={version:'2.7.0',token:'mock',files:fs,windows:false};
+ if(path==='bootstrap')r={version:'2.8.0',token:'mock',files:fs,windows:false};
  else if(path==='discover')r=[{name:'CSV',header:1,columns:3,rows:4}];
  else if(path==='sheet')r={headers,rows:3,sample:[],reader:'CSV'};
  else if(path==='grid-page')r={offset:0,total:3,unfiltered:3,rows:[{row:2,values:['A','15','RUNNING'],formulas:[]},{row:3,values:['B','25','DONE'],formulas:[]},{row:4,values:['C','35','RUNNING'],formulas:[]}]};
@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  else if(path.startsWith('page?'))r={rows:[{cell:'B2',old:5,new:15}],total:1};
  else if(path==='approve')r={status:'verified',verified_cells:1,files_saved:['dest.csv']};
  else throw Error('Unexpected mocked request '+path);
- return {ok:true,headers:{get:()=> '2.7.0'},json:async()=>r};};
+ return {ok:true,headers:{get:()=> '2.8.0'},json:async()=>r};};
  ''');p.add_script_tag(content=(ROOT/'web/eta.js').read_text());p.add_script_tag(content=(ROOT/'web/app.js').read_text());p.add_script_tag(content=(ROOT/'web/excel-view.js').read_text());p.wait_for_selector('.filebox')
  def ready():p.wait_for_function("!document.body.classList.contains('busy')")
  def choose(button,text):

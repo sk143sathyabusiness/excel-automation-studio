@@ -1,0 +1,52 @@
+Excel Automation Studio V2.8.0 — test results (2026-12-22, Windows, Python 3.14)
+
+Python unit tests
+  python -m unittest discover -s tests -p "test_*.py"
+  Ran 136 tests — OK
+  New tests in tests/test_cloud_hosting.py (6):
+  - XlsxSave.test_changes_append_and_new_sheet: W.apply_group on a Linux platform
+    uses xlsx_patch; value change, text with &/<, append from template row and new
+    sheet are saved and read back correctly.
+  - XlsxSave.test_formula_protected: formula cell change is rejected, template row
+    with formula is rejected, file bytes stay unchanged; normal cell change verifies.
+  - HostedApi: /healthz open; CORS + access key (401 without key, wrong key, bad
+    origin, 200 with allowed origin and key); OPTIONS preflight; /api/workbook
+    needs key, accepts key query; upload needs token, bad token rejected.
+
+Frontend checks
+  node --check web/app.js — OK
+  node --check web/config.js — OK
+  node tests/test_prompt.js — 25 prompt parser tests passed
+  node tests/test_eta.js — PASS
+
+HTTP smoke test (local mode)
+  python tests/smoke_http.py — PASS (upload, discovery, headers, values, preview
+  snapshots, revision, approval rejection, prompt library, save, export, verify,
+  restore)
+
+Temporary hosted-mode HTTP check (server process with EAS_HOSTED=1,
+EAS_ALLOWED_ORIGINS=https://demo.pages.dev, EAS_ACCESS_KEY=cloudkey, temp data dir)
+  - /api/bootstrap with Origin + key: cloud=true, mode=cloud
+  - upload two CSV files, preview: 1 update
+  - approve: verified, 1 cell verified
+  - /api/workbook with key query: 200, CSV shows a,15.0 and b,40 (saved copy)
+  - /api/workbook without key: 401
+  - /api/preview-export xlsx, then /api/download with key: 200 (1661 bytes)
+  Result: HOSTED CHECK OK. Temp data folder removed.
+
+Temporary real-workbook check (copies of both Input files in Workspace/Uploads/tmp-*;
+Linux save path simulated with sys.platform namespace so xlsx_patch is used)
+  - A5 Towel template preview: 506 source rows, 71 destination rows, 61 groups,
+    25 matched, 4 updates (T4 6456->6511, R10 30000->30001, T22 2040->1325,
+    T24 12000->12100), 159 exceptions, 0 appends
+  - approve: verified, 4 cells verified from the saved XLSX
+  - restore: destination bytes equal original copy
+  - Input SHA-256 for both files: unchanged
+  Result: REAL XLSX CHECK OK. Temp folder and run records removed.
+
+Not verified here
+  - Actual Cloudflare Pages deploy and Render deploy (files are ready).
+  - Live browser click-through against the hosted backend and the access-key prompt.
+  - Opening the patched XLSX in desktop Excel (values and structure were read back
+    with the OOXML reader; Excel open/repair was not checked).
+  - Schedules on Render (use server clock; UTC on Render).

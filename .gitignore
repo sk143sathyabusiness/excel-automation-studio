@@ -5,6 +5,8 @@ settings.json
 .env
 .venv/
 venv/
+.wrangler/
+.dev.vars
 
 # Python bytecode
 __pycache__/

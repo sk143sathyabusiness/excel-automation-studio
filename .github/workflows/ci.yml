@@ -27,6 +27,7 @@ jobs:
       - name: Run frontend checks
         run: |
           node --check web/app.js
+          node --check web/config.js
           node tests/test_prompt.js
           node tests/test_eta.js
       - name: Run HTTP smoke test

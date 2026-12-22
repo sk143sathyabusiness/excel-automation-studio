@@ -7,9 +7,10 @@ Read `.ai/STATE.md` and `.ai/HANDOVER.md` before work. Git repo:
 
 ## What this project is
 
-Universal Excel Automation Studio V2.7.0 is a local browser application for Windows.
-It matches, filters, transforms and updates Excel workbooks only after an explicit
-preview and approval. Main use case: built-in Atlas PPC workflow that updates
+Universal Excel Automation Studio V2.8.0 is a browser application. It runs locally
+on Windows, or as a cloud app: static frontend on Cloudflare Pages (`web/`) and
+Python API backend on Render (Linux). It matches, filters, transforms and updates
+Excel workbooks only after an explicit preview and approval. Main use case: built-in Atlas PPC workflow that updates
 `STITCHED QTY` in an "OVER ALL MEETING" workbook from a "NON-WD" DPR workbook.
 
 - Stack: Python 3.10+ (standard library HTTP server + SQLite), vanilla HTML/CSS/JS
@@ -38,7 +39,7 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
 - `studio.py`: HTTP backend, SQLite (workflows, runs, events, schedules, prompt
   library), preview/approve/revise/restore, backups, reports, drives, LAN auth,
   plus `compare` (`POST /api/compare`, read-only old-vs-new diff).
-  `VERSION = "2.7.0"` must match `web/app.js` `CLIENT_VERSION`, `web/index.html`,
+  `VERSION = "2.8.0"` must match `web/app.js` `CLIENT_VERSION`, `web/index.html`,
   `Launch-Studio.bat` and `diagnose_workbook.py`; boot templates are registered in
   `studio.py` (Atlas PPC and A5 Towel copy).
 - `engine.py`: pure rule engine — `filter_ok`, `transform`, `key`, `plan`,
@@ -57,8 +58,14 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
   checks (Pillow `_imaging`, ReportLab, pyxlsb, pywin32).
 - `diagnose_workbook.py`, `configure_lan.py`: standalone read-only diagnosis and
   PBKDF2 LAN user config generator.
-- `web/`: offline frontend — `index.html`, `style.css`, `app.js`, `eta.js`,
-  `excel-view.js`, `prompt-parser.js`, `prompt-assistant.js`, `review-selection.js`.
+- `xlsx_patch.py`: pure-Python XLSX/XLSM cell saver for non-Windows hosts
+  (approved changes, appends from formula-free template rows, new sheets).
+- `web/`: static frontend (Cloudflare Pages output folder) — `index.html`,
+  `config.js` (`window.EAS_API_BASE`), `style.css`, `app.js`, `eta.js`,
+  `excel-view.js`, `prompt-parser.js`, `prompt-assistant.js`, `review-selection.js`,
+  `_headers`.
+- `render.yaml` (Render Blueprint), `wrangler.toml` (Cloudflare Pages),
+  `docs/DEPLOY.md` (cloud setup and folder structure).
 - `templates/atlas-ppc.json`, `templates/a5-towel-copy.json`: built-in Atlas PPC and
   A5 Towel sum-by-key workflow configurations.
 - `tests/`: Python unittest suite (`test_*.py`, includes `test_aggregate.py` for
@@ -95,8 +102,13 @@ On Windows, use `Setup.bat`, `Launch-Studio.bat`, `Install-Studio.bat` and
   style in the file you edit; do not reformat whole files.
 - Python code runs on Git Bash under Windows. Use forward-slash paths in shell.
 - `pyxlsb` is pinned to `1.0.10`; `Launch-Studio.bat` verifies the pin and version.
-- Native Excel saving, new-sheet output, Excel xlsx export and full-sheet PDF require
-  Windows desktop Excel; on Linux they raise clear errors. Preview/CSV/JSON/PDF work.
+- Cloud mode (`EAS_HOSTED` / `EAS_ALLOWED_ORIGINS`) checks the browser origin and
+  requires `EAS_ACCESS_KEY` (`X-Studio-Key`, or `key=` on GET downloads). Keep the
+  local Host check and CSRF token for local mode; never widen `ROOTS`.
+- Native Excel COM saving, `.xls`/`.xlsb` original saves and full-sheet PDF require
+  Windows desktop Excel. On Linux (Render), `.xlsx`/`.xlsm` saves use `xlsx_patch.py`;
+  CSV saves, previews and XLSX/CSV/JSON/PDF report exports work too. Appending a
+  template row that has formulas still needs Windows Excel.
 - `Input/` contains real production workbooks. Treat them as read-only during
   development; test only on copies and verify hashes unchanged.
 - `README.md` is the short overview and quick start. The full user guide is

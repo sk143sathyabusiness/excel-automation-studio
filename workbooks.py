@@ -82,7 +82,7 @@ def error(v):return isinstance(v,int) and -2146826300 <= v <= -2146826200
 @contextmanager
 def excel(path=None,writable=False):
     if path:validate_format(path)
-    if sys.platform!='win32':raise RuntimeError('Native Excel operations require Windows and Microsoft Excel desktop. XLSX/XLSB preview and CSV operations work without Excel.')
+    if sys.platform!='win32':raise RuntimeError('Native Excel operations require Windows and Microsoft Excel desktop. XLSX, XLSM and CSV saves and all previews work without Excel.')
     import pythoncom
     import win32com.client
     pythoncom.CoInitialize(); app=None; wb=None
@@ -238,6 +238,9 @@ def apply_group(path,items):
         reread=csv_rows(path)
         if any(not equal(reread[r-1][c-1],v) for _,r,c,v in checks):raise RuntimeError('CSV save verification failed')
         return checks
+    if sys.platform!='win32' and path.suffix.lower() in ('.xlsx','.xlsm'):
+        import xlsx_patch
+        return xlsx_patch.apply_group(path,items)
     with excel(path,True) as (app,wb):
         for item in items:
             ws=wb.Worksheets(item['sheet'])
