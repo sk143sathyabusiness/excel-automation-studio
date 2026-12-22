@@ -97,7 +97,19 @@ Updated: 2026-12-22
 
 ## Verified vs unverified
 
-Earlier release records are in `docs/releases/V2.6.0/` (`TEST_RESULTS.txt`, `AUDIT_REPORT.md`); V2.7.0 records are in `docs/releases/V2.7.0/`:
+- V2.8.0 (Windows, Python 3.14): 136 Python tests OK (6 new in
+  `tests/test_cloud_hosting.py`), `node --check web/app.js` + `web/config.js`,
+  25 prompt tests, ETA check, `smoke_http.py` PASS. Temporary hosted-mode HTTP
+  check (CSV upload, preview 1 update, approve verified, `/api/workbook` with key
+  200 / without key 401, xlsx export, report download) OK. Temp-copy real A5 save
+  via `xlsx_patch` (Linux path simulated): preview 4 updates, approve verified 4
+  cells (T4 6511, R10 30001, T22 1325, T24 12100), restore clean, both `Input/`
+  hashes unchanged. GitHub CI and Release (tag `v2.8.0`) succeeded; asset
+  `ExcelAutomationStudio-v2.8.0.zip` published. Not checked live: Cloudflare
+  Pages and Render deploys, browser access-key prompt, opening patched XLSX in
+  desktop Excel.
+
+Earlier release records are in `docs/releases/V2.6.0/`, `V2.7.0/` (`TEST_RESULTS.txt`, `AUDIT_REPORT.md`); V2.8.0 records are in `docs/releases/V2.8.0/`:
 
 - V2.6.0 (Windows, Python 3.14 with reportlab 5.1.3 + pyxlsb 1.0.10 in user
   site-packages, no `.venv`): 125 Python tests (29 new in `test_aggregate.py`),
