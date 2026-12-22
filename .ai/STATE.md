@@ -1,0 +1,110 @@
+# Project State — Excel Automation Studio
+
+Updated: 2026-12-22
+
+## Current version
+
+- Release: **V2.6.0** — Sum-by-key (aggregate copy) mode and read-only old-vs-new compare.
+- `VERSION = "2.6.0"` in `studio.py`; frontend (`CLIENT_VERSION`), `web/index.html`,
+  `Launch-Studio.bat` and `diagnose_workbook.py` carry the same identifier.
+- Default port: **8781**, loopback only (`127.0.0.1`).
+- No uncommitted-work tracking: the folder is not a Git repository.
+
+## V2.6.0 additions
+
+- `engine.plan_grouped` / `engine.validate_grouped_config` / `engine.AGGREGATES`:
+  group filtered source rows by the match key and combine each operation with
+  `sum|max|min|count|first|last|latest|earliest` before `transform`. `engine.plan`
+  is unchanged.
+- `studio.preview` dispatches to `plan_grouped` when a pair has `mode: "grouped"`.
+- `studio.compare` + `POST /api/compare`: read-only per-cell diff of the per-row plan
+  vs the grouped plan; writes nothing, creates no run.
+- Frontend: `#copyMode` selector, per-operation aggregate picker, Compare tab
+  (`#compare`, `#runCompare`, `renderCompare`), `loadA5` button, `eta.js` compare label.
+  Frontend boot check rejects any backend whose `X-Studio-Version` differs from
+  `CLIENT_VERSION`.
+- Template `templates/a5-towel-copy.json` ("A5 Towel — Sum by key copy"), registered
+  on startup. WIP-2026 (header 3) → NOV (header 2), Buyer+PO → BUYER+ORDER, sum
+  cols 18→18, 26→20, 30→23.
+- Tests: `tests/test_aggregate.py` (29), `tests/smoke_compare_http.py`,
+  `tests/audit_copy_real.py`, `tests/smoke_compare_mock.py` (needs Playwright).
+
+## What is in place
+
+- Workbook engine with match, guards, nested AND/OR filters, date logic
+  (previous working day, Mon–Sat default), operations, formula protection, duplicate
+  handling, append planning, arithmetic replay fingerprints.
+- Portable read-only OOXML + XLSB readers (`portable.py`); legacy XLS/XLT COM reads
+  opt-in only.
+- Local HTTP server + SQLite persistence: saved workflows, run history, schedules,
+  prompt library (history, templates, synonyms, phrase patterns).
+- Immutable preview snapshots + selective revision + separate approval; backups with
+  hash manifest and verified restore.
+- Preview result downloads: `studio.export_preview` (`POST /api/preview-export`) writes
+  `N-results.xlsx|csv|json|pdf` into `Workspace/Reports/<run>/` for an existing preview.
+  The review panel has XLSX / CSV / JSON / PDF buttons (`#resultLinks`). It never
+  changes a workbook, creates no run and makes no backup.
+- `workbooks.xlsx_export` writes result tables as XLSX with the standard library only
+  (no Excel COM); `workbooks.export_table` uses it for `.xlsx` reports.
+- Offline basic-English/structured prompt assistant parsed in the browser
+  (`web/prompt-parser.js`, `web/prompt-assistant.js`); no AI model.
+- Excel-style worksheet view with sort, search and header filters (`gridview.py`,
+  `web/excel-view.js`).
+- Multi-sheet-pair workflows (up to 30 pairs), outputs: original, new sheet, xlsx,
+  csv, json, table PDF, full-sheet PDF, custom PDF.
+- Optional authenticated TLS LAN mode via `configure_lan.py` and `--lan-config`.
+- Atlas PPC built-in template (`templates/atlas-ppc.json`): 8-field match K–R,
+  source BH previous working day, destination B = RUNNING, source BI -> destination CI
+  `STITCHED QTY` keep-highest nonnegative integer, duplicate guard Order No + Design No.
+- A5 Towel sum-by-key template (`templates/a5-towel-copy.json`): WIP-2026 header 3 ->
+  NOV header 2, Buyer+PO -> BUYER+ORDER, sum Actual CUTTING QTY / Sewing QTY /
+  Packed Qty into CUT QTY / SEW QTY / PACK QTY.
+
+## Verified vs unverified
+
+Recorded in `RELEASE_TEST_RESULTS.txt` and `AUDIT_REPORT.md`:
+
+- V2.6.0 (Windows, Python 3.14 with reportlab 5.1.3 + pyxlsb 1.0.10 in user
+  site-packages, no `.venv`): 125 Python tests (29 new in `test_aggregate.py`),
+  25 Node prompt-parser tests, ETA checks, `smoke_http.py` and
+  `smoke_compare_http.py` passed.
+- Real-workbook read-only audit (`tests/audit_copy_real.py`, temp copies): legacy
+  2 updates, grouped 4 updates, shared values agree, original `Input/` SHA-256
+  unchanged (506 source rows, 71 destination rows, 61 groups, 25 matched).
+- Live `/api/compare` on the real files: `same 2, value_differs 0, only_old 0,
+  only_new 2` (legacy 2 vs grouped 4 updates); grouped preview 4 updates; files
+  unchanged.
+- End-to-end native Excel COM on temp copies: approve verified 4 cells, row 4
+  SEW QTY 6456 -> 6511, row 22 SEW QTY 2040 -> 1325, restore succeeded, original
+  `Input/` SHA-256 unchanged.
+- Preview result downloads checked on CSV copies by a temporary HTTP script and in
+  Chrome via `agent-browser` (button click produced `1-results.xlsx`, original file
+  unchanged). `tests/test_studio.py` has 2 new tests; Python suite: 127 tests OK.
+- V2.5.1 records (Linux run) remain in the V2.5.0/V2.5.1 files: 96 Python tests,
+  historical Atlas audit 23 filtered rows / 10 CI updates, original hashes unchanged.
+- Chromium UI tests used mocked API responses; `smoke_compare_mock.py` follows
+  the same pattern. Earlier UI work (neutral light theme, guided steps, preview
+  status notice, inline step messages) was checked in Chrome via `agent-browser`
+  on V2.5.1 before the 2.6.0 bump. Playwright is not installed here, so
+  `tests/smoke_*_mock.py` were not re-run after 2.6.0.
+- **Not verified here:** Windows installer/batch files, full-sheet PDF, legacy COM
+  reading, real LAN deployment, encrypted/protected workbooks, every legacy format,
+  and the new 2.6.0 UI controls (copy mode, Compare tab, A5 template button) in a
+  live browser.
+
+## Data and runtime state
+
+- `Input/` holds two real production workbooks (A5 Towel status and WIP A5 Towel).
+  Treat both as read-only; never modify them without explicit approval.
+- `Workspace/` holds runtime data only when the server has run; subfolders are empty
+  in the clean package.
+- `settings.json` does not exist yet; `settings.example.json` shows `allowed_folders`.
+- `.venv` does not exist in this checkout; `reportlab` and `pyxlsb==1.0.10` were
+  installed into the user site-packages on this machine to run the tests.
+
+## Open constraints
+
+- Any change to workflow behavior must update release notes/audit records and be
+  covered by focused tests.
+- Keep `README.md` claims consistent with what was actually verified on Windows vs Linux.
+- Do not expand file access, disable formula protection, or add network/AI calls.

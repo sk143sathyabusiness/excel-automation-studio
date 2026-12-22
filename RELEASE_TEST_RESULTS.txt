@@ -1,0 +1,40 @@
+V2.6.0 sum-by-key copy and compare — executed tests
+Environment: Windows 11, Python 3.14, system site-packages with reportlab 5.1.3 and
+pyxlsb 1.0.10 installed (no .venv in this checkout). Playwright/Chromium and native
+Excel COM were not executed here.
+
+python -m unittest discover -s tests -p "test_*.py"
+.............................................................................................
+----------------------------------------------------------------------
+Ran 125 tests in 2.476s
+
+OK (includes 29 new tests in tests/test_aggregate.py)
+
+node tests/test_prompt.js
+25 total prompt parser tests passed
+node tests/test_eta.js
+PASS: ETA benchmark, learned median, history limit, elapsed time, unknown and overdue cases, malformed history
+
+python tests/smoke_http.py
+PASS: HTTP API upload, workbook discovery, headers, selective values, preview snapshots, revision, superseded approval rejection, prompt library, approved save, export, verification and restore
+
+python tests/smoke_compare_http.py
+PASS: compare read-only (no run created), grouped preview, approval sums by key, verified save and restore
+
+python tests/audit_copy_real.py (temp copies only; Input/ hashes verified unchanged)
+LEGACY row plan: {"source_rows": 506, "destination_rows": 71, "matched": 6, "updates": 2, "unchanged": 4, "exceptions": 178, "appends": 0}
+GROUPED sum plan: {"source_rows": 506, "destination_rows": 71, "groups": 61, "matched": 25, "updates": 4, "unchanged": 21, "exceptions": 159, "appends": 0}
+CHECK grouped updates=4 legacy updates=2 shared_agree=True
+CHECK original Input hashes unchanged: True
+
+Live server (studio.py --port 18768 --no-browser) against real Input workbooks:
+version 2.6.0; A5 Towel template loaded; /api/compare diff {'same': 2, 'only_old': 0, 'only_new': 2, 'value_differs': 0}, legacy updates 2, grouped updates 4;
+grouped preview summary {'source_rows': 506, 'destination_rows': 71, 'groups': 61, 'matched': 25, 'updates': 4, 'unchanged': 21, 'exceptions': 159, 'appends': 0};
+files unchanged: True.
+
+End-to-end native Excel write on TEMP COPIES of the two Input workbooks (desktop Excel COM present on this machine):
+preview updates 4; approve status verified, verified_cells 4; row 4 SEW QTY 6456 -> 6511;
+row 22 SEW QTY 2040 -> 1325; restore succeeded; original Input SHA-256 unchanged.
+
+Not executed in this environment: tests/smoke_*_mock.py (Playwright not installed),
+installer batch files. Native Excel COM save was exercised here on temp copies only.

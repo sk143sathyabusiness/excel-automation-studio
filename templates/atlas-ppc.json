@@ -1,0 +1,135 @@
+{
+  "name": "Atlas PPC \u2014 Overall Meeting",
+  "calendar": {
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "holidays": []
+  },
+  "outputs": [
+    "original"
+  ],
+  "pairs": [
+    {
+      "folder": "Input",
+      "source_auto": true,
+      "destination_auto": true,
+      "source_pattern": "NON-WD*.xlsb",
+      "destination_pattern": "OVER ALL MEETING*.xlsx",
+      "source_sheet": "Production Orders ",
+      "destination_sheet": "Sheet1",
+      "source_header": 3,
+      "destination_header": 2,
+      "matches": [
+        {
+          "source": 11,
+          "destination": 11
+        },
+        {
+          "source": 12,
+          "destination": 12
+        },
+        {
+          "source": 13,
+          "destination": 13
+        },
+        {
+          "source": 14,
+          "destination": 14
+        },
+        {
+          "source": 15,
+          "destination": 15
+        },
+        {
+          "source": 16,
+          "destination": 16
+        },
+        {
+          "source": 17,
+          "destination": 17
+        },
+        {
+          "source": 18,
+          "destination": 18
+        }
+      ],
+      "duplicate_guard": [
+        {
+          "source": 12,
+          "destination": 12
+        },
+        {
+          "source": 13,
+          "destination": 13
+        }
+      ],
+      "source_filter": {
+        "logic": "AND",
+        "rules": [
+          {
+            "side": "source",
+            "col": 60,
+            "op": "previous_workday",
+            "grid_filter": true
+          }
+        ]
+      },
+      "destination_filter": {
+        "logic": "AND",
+        "rules": [
+          {
+            "side": "destination",
+            "col": 2,
+            "op": "eq",
+            "value": "RUNNING",
+            "grid_filter": true
+          }
+        ]
+      },
+      "operations": [
+        {
+          "source": 61,
+          "destination": 87,
+          "op": "max",
+          "blank": "keep",
+          "nonnegative_integer": true
+        }
+      ],
+      "matching": "normalized",
+      "approximate": false,
+      "duplicates": "review",
+      "unmatched": "report",
+      "report_title": "Atlas PPC sewing production report",
+      "source_required_headers": {
+        "11": "Buyer No",
+        "12": "Order No",
+        "13": "Design no",
+        "14": "Design",
+        "15": "Product",
+        "16": "Size",
+        "17": "Colour",
+        "18": "Po Qty",
+        "60": "Date",
+        "61": "Sewing Completed (As per DPR)"
+      },
+      "destination_required_headers": {
+        "2": "CURRENT STATUS",
+        "11": "BUYER NO",
+        "12": "ORDER NO",
+        "13": "DESIGN NO",
+        "14": "DESIGN NAME",
+        "15": "PRODUCT",
+        "16": "SIZE",
+        "17": "COLOUR",
+        "18": "PO QTY",
+        "87": "STITCHED QTY"
+      }
+    }
+  ]
+}

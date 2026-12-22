@@ -1,0 +1,52 @@
+V2.5.0 executed functional test results
+
+----------------------------------------------------------------------
+Ran 88 tests in 0.278s
+
+OK
+
+PASS: normalized match and operation
+PASS: mapped fields, guards, relative date, destination status, output
+PASS: quoted values including comma and semicolon
+PASS: column letters and explicit date
+PASS: update destination from source
+PASS: blank and numeric filter
+PASS: quoted today remains literal
+PASS: missing and ambiguous headers rejected
+PASS: unsupported command rejects entire prompt
+PASS: invalid date, numeric comparison, output
+PASS: no match, no operation, empty, conflicting target
+PASS: unclosed quotes and missing worksheets
+PASS: duplicate Date names require a specific column letter
+13 prompt parser tests passed
+PASS: plain English sentences translated into the exact structural commands
+PASS: English previous working day and source/destination copy
+PASS: English blank-only and numeric comparison
+PASS: compound English filters and unsupported restrictions are rejected
+PASS: plain English does not guess ambiguous Date columns
+18 total prompt parser tests passed
+PASS: clarification supplies choices and requires approval
+PASS: approved duplicate Date choice
+PASS: follow-up modifies filter, preserves matching and operation
+PASS: follow-up cannot guess compound OR merge
+PASS: approved exact phrase pattern
+PASS: plain English policy directives
+PASS: previous working day prose
+25 total prompt parser tests passed
+
+PASS: ETA benchmark, learned median, history limit, elapsed time, unknown and overdue cases, malformed history
+
+HTTP workflow:
+PASS: HTTP API upload, workbook discovery, headers, selective values, preview snapshots, revision, superseded approval rejection, prompt library, approved save, export, verification and restore
+
+Chromium mocked-API UI:
+PASS: in-memory guided browser UI with mocked API; checklist mapping, filters, cell scope, formula disabled, review and approval payload; no JS errors
+PASS: Excel worksheet header sort and checklist filter + guided browser UI with mocked API; checklist mapping, filters, cell scope, formula disabled, review and approval payload; no JS errors
+PASS: explicit checkbox selection, no automatic multi-sheet selection, exact sheet names/header rows, hidden sheet listing, and two separate sheet pairs in one approval payload (mocked Chromium API)
+PASS: Chromium multi-pair basic-English block workflow (mock API)
+PASS: Chromium basic-English prompt, ambiguity clarification, automatic actual-data preview request, manual sync, selective revision, no automatic approval (mock API)
+
+PASS: actual workbook headers + shipped Atlas prompt -> 23 previous-workday source rows -> exact 10 expected CI updates; original file hashes unchanged.
+PASS: real historical V2.5 preview, 23 filtered source rows, all ten exact CI values, 5304 original/final destination data rows, unchanged hashes; 13.37s including snapshots
+
+Not executed: native Windows Excel save/installer/LAN and full live browser graphical navigation.

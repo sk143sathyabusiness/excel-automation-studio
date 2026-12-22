@@ -1,0 +1,18 @@
+# Runtime data and local configuration (never commit)
+Workspace/
+Input/
+settings.json
+.env
+.venv/
+venv/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Local scratch / logs
+*.log
+templates/*.local.json
+.ai/tmp*
+.ai/*.png

@@ -1,0 +1,96 @@
+{
+  "name": "A5 Towel — Sum by key copy",
+  "calendar": {
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "holidays": []
+  },
+  "outputs": [
+    "original",
+    "csv"
+  ],
+  "pairs": [
+    {
+      "folder": "Input",
+      "source_auto": true,
+      "destination_auto": true,
+      "source_pattern": "WIP A5 TOWEL*.xlsx",
+      "destination_pattern": "A5 Towel Status*.xlsx",
+      "source_sheet": "WIP-2026",
+      "destination_sheet": "NOV",
+      "source_header": 3,
+      "destination_header": 2,
+      "mode": "grouped",
+      "matches": [
+        {
+          "source": 3,
+          "destination": 7
+        },
+        {
+          "source": 4,
+          "destination": 8
+        }
+      ],
+      "duplicate_guard": [],
+      "source_filter": {
+        "logic": "AND",
+        "rules": []
+      },
+      "destination_filter": {
+        "logic": "AND",
+        "rules": []
+      },
+      "operations": [
+        {
+          "source": 18,
+          "destination": 18,
+          "op": "replace",
+          "aggregate": "sum",
+          "blank": "keep",
+          "nonnegative_integer": true
+        },
+        {
+          "source": 26,
+          "destination": 20,
+          "op": "replace",
+          "aggregate": "sum",
+          "blank": "keep",
+          "nonnegative_integer": true
+        },
+        {
+          "source": 30,
+          "destination": 23,
+          "op": "replace",
+          "aggregate": "sum",
+          "blank": "keep",
+          "nonnegative_integer": true
+        }
+      ],
+      "matching": "normalized",
+      "approximate": false,
+      "duplicates": "review",
+      "unmatched": "report",
+      "report_title": "A5 Towel cutting, sewing and packing summary",
+      "source_required_headers": {
+        "3": "Buyer",
+        "4": "PO",
+        "18": "Actual CUTTING QTY In (pcs)",
+        "26": "Sewing QTY",
+        "30": "Packed Qty"
+      },
+      "destination_required_headers": {
+        "7": "BUYER",
+        "8": "ORDER",
+        "18": "CUT QTY",
+        "20": "SEW QTY",
+        "23": "PACK QTY"
+      }
+    }
+  ]
+}
