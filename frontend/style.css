@@ -290,6 +290,27 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface-3);border-r
 #previewContent.previewsummary.done{border-left-color:var(--success)}
 #previewContent>.opcard{margin:12px 0}
 
+/* Account, notification bell and password banner */
+.headerright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bell{position:relative;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);padding:7px 10px;box-shadow:var(--shadow-sm)}
+.bell:hover:not(:disabled){background:var(--surface-2);border-color:#b3bdc9;color:var(--ink)}
+.bellcount{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;border:2px solid #fff}
+.account{font-weight:600;color:var(--ink-2);cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.account:hover{background:var(--surface-2);border-color:#b3bdc9;color:var(--ink)}
+.passwordbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.passwordbanner span{flex:1;min-width:220px;font-weight:550}
+.passwordbanner button{padding:7px 12px}
+.belllist{max-height:52vh;overflow:auto;display:grid;gap:8px}
+.bellitem{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;background:var(--surface-2)}
+.bellitem.unread{border-color:var(--accent-line);background:var(--accent-soft)}
+.bellitem strong{font-size:13px;color:var(--ink)}
+.bellitem p{margin:3px 0;font-size:12.5px}
+.bellitem small{color:var(--muted);font-size:11.5px}
+.formerror{margin:8px 0 0;padding:9px 12px;border:1px solid var(--danger-line);border-left:4px solid var(--danger);background:var(--danger-soft);color:#8a2222;border-radius:var(--radius-sm);font-size:12.5px}
+.teamform{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#teamList .historycard{margin:8px 0}
+#accountInfo{margin:2px 0 0;font-size:13px}
+
 /* Responsive */
 @media(max-width:1050px){
   .sidebar{width:196px;padding:22px 12px}
@@ -310,6 +331,8 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface-3);border-r
   h1{font-size:24px}
   header{display:block}
   .pill{display:inline-block;margin-top:10px}
+  .headerright{justify-content:flex-start;margin-top:10px}
+  .headerright .pill{margin-top:0}
   .panel{padding:16px;border-radius:12px}
   .three{grid-template-columns:1fr}
   .workflowbar{align-items:stretch}

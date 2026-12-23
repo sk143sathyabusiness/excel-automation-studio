@@ -13,6 +13,9 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Rust build output
+backend_rust/target/
+
 # Local scratch / logs
 *.log
 templates/*.local.json

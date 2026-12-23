@@ -1,6 +1,6 @@
 # Project State — Excel Automation Studio
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
 ## Current version
 
@@ -11,6 +11,28 @@ Updated: 2026-12-22
 - Git repo: `sk143sathyabusiness/excel-automation-studio` (private), branch `main`, remote `origin`. Initial commit `cdd12a7` pushed 2026-12-22. `Input/`, `Workspace/`, `settings.json` and bytecode are ignored via `.gitignore`.
 - Preview result downloads: `workbooks.xlsx_export` (stdlib XLSX writer, no COM), `studio.export_preview` + `POST /api/preview-export`, `#resultLinks` in the review panel (XLSX/CSV/JSON/PDF, plus `zip` = all four formats + `1-exceptions.csv`; original workbook is not changed). The exceptions link shows in `#resultLinks` when exceptions > 0.
 - Repo extras (2026-12-22): `.github/workflows/ci.yml` (Python tests, Node checks, HTTP smoke), `.github/workflows/release.yml` (source ZIP + GitHub Release on tags `v*`), `tests/test_version.py` (version consistency across `studio.py`, `web/app.js`, `web/index.html`, `Launch-Studio.bat`, `diagnose_workbook.py`), `.gitattributes`. Docs: short `README.md`, full guide `docs/guide.md`, release records under `docs/releases/V2.7.0/`, `V2.6.0/` and `V2.5.0/`. Verified: 130 Python tests OK, 25 prompt tests, ETA check, HTTP smoke.
+
+## Unreleased (working tree, 2026-12-23)
+
+- `backend_rust`: users, sessions, password change and bell notifications.
+  SQLite tables `users`/`sessions`/`notifications`; PBKDF2-HMAC-SHA256 (300k rounds);
+  seeded `admin` master admin (`EAS_ADMIN_PASSWORD` or a printed random temporary
+  password); routes `/api/login`, `/api/logout`, `/api/me`, `/api/change-password`,
+  `/api/users`, `/api/notifications`, `/api/notifications/read`; bootstrap reports
+  `role` and `must_change_password`. Bell recipients: admins + master admins +
+  the affected user. 7 Rust unit tests (`cargo test`), live HTTP check passed.
+- `frontend/`: account chip, notification bell with unread badge, temporary-password
+  banner (dismiss per browser session), sign-in, account, change/reset password,
+  bell and Team & users dialogs (`index.html`, `app.js`, `style.css`). The account
+  UI is feature-detected: it stays hidden when the backend has no `/api/me`
+  (Python backend). Session token kept in `localStorage` (`studioSession`),
+  sent as `X-Studio-Session`.
+- Rust CORS fix: `expose_headers(Any)` so the browser can read `X-Studio-Version`
+  from the Render backend (previously cross-origin requests failed the version
+  check).
+- Browser check (agent-browser, Chrome): sign-in, banner, bell badge + mark read,
+  self password change, admin user creation, admin reset, member restrictions,
+  dismiss-per-session, and the hidden UI against the Python backend all verified.
 
 ## V2.8.0 additions
 
