@@ -33,6 +33,12 @@ Updated: 2026-12-23
 - Browser check (agent-browser, Chrome): sign-in, banner, bell badge + mark read,
   self password change, admin user creation, admin reset, member restrictions,
   dismiss-per-session, and the hidden UI against the Python backend all verified.
+- Render blueprint switched back to the Python backend (`render.yaml`: runtime
+  python, `python backend/studio.py --no-browser --host 0.0.0.0`, free plan).
+  Uploads failed in the cloud because the deployed Rust backend returns
+  "Not implemented". Verified locally with the same start command + hosted env:
+  `/healthz` OK, bootstrap 200 with key / 401 without, CSV upload and discover OK.
+  The Rust backend (with accounts/notifications) stays in the repo.
 
 ## V2.8.0 additions
 

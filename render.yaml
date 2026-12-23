@@ -1,17 +1,21 @@
-# Render Blueprint for the Excel Automation Studio backend (Rust).
+# Render Blueprint for the Excel Automation Studio backend (Python API).
 # The frontend is the static site in frontend/ and is hosted on Cloudflare Pages.
-# The backend is built from backend_rust/ using Docker.
+#
+# Free plan: runtime data (uploads, saved workflows, previews, backups) is lost
+# on every restart, and the service sleeps after 15 minutes without traffic.
+# To keep data, use a paid plan and add a disk mounted at /var/data, with
+# EAS_DATA_DIR set to /var/data.
 services:
   - type: web
-    name: excel-automation-studio-api
-    runtime: docker
-    dockerfilePath: backend_rust/Dockerfile
-    dockerContext: backend_rust
+    name: excel-automation-studio
+    runtime: python
     plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python backend/studio.py --no-browser --host 0.0.0.0
     healthCheckPath: /healthz
     envVars:
-      - key: PORT
-        value: "8781"
+      - key: PYTHON_VERSION
+        value: "3.12.6"
       - key: EAS_HOSTED
         value: "1"
       # Set this in the Render dashboard after Cloudflare Pages gives you a URL.
