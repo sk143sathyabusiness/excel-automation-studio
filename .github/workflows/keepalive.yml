@@ -1,0 +1,29 @@
+# Keep the Render free-tier backend awake.
+# Render spins a free web service down after 15 minutes without traffic, and
+# the next request then waits for a slow cold start. One request every few
+# minutes keeps it running.
+#
+# Notes:
+# - GitHub runs scheduled workflows at best every 5 minutes, so a 1-minute
+#   interval is not possible here; 5 minutes is well under Render's window.
+# - Scheduled runs can be delayed, and GitHub disables the schedule after
+#   60 days without repository activity (re-enable it in the Actions tab).
+# - Each run bills about one Actions minute for a private repo (roughly
+#   8,000 minutes a month). A free external pinger (e.g. cron-job.org for
+#   1-minute pings or UptimeRobot) is cheaper if that matters.
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping the Render health endpoint
+        run: curl -fsS --max-time 90 --retry 2 --retry-delay 15 https://excel-automation-studio.onrender.com/healthz
