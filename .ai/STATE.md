@@ -197,3 +197,22 @@ Earlier release records are in `docs/releases/V2.6.0/`, `V2.7.0/` (`TEST_RESULTS
   covered by focused tests.
 - Keep `README.md` claims consistent with what was actually verified on Windows vs Linux.
 - Do not expand file access, disable formula protection, or add network/AI calls.
+
+## Move / cut, file copy and source-rows sheet (2026-12-24)
+
+- **Move / cut** (pair flag `move`): `engine.plan` returns `clears` for the source cells
+  that fed a written change, and `summary.source_clears` counts them. Source formula
+  cells are never cleared; a cell shared by several copies is cleared once. Sum by key
+  mode rejects move. `approve` writes destination and source in one pass per file, with
+  one backup, hash recheck and verified clear per file, so restore rolls both back.
+- **Copy file** (`POST /api/file-copy`): duplicates a workbook inside an approved folder,
+  never overwrites (adds " (2)"), verifies bytes. No workbook content changes.
+- **Source-rows sheet** (`new_sheet_from: "source"`): the New worksheet output holds the
+  filtered source rows as they are, with all source columns, instead of the result table.
+- Verified locally on Windows: CSV move end-to-end (preview, approve verified 4 cells,
+  restore rolled both files back), XLSX writer clear + new sheet, source-rows preview.
+  The Windows Excel COM save path was NOT verified: this machine had several stale
+  EXCEL.EXE automation processes and COM returned RPC/interface errors on every approve,
+  including with move and new sheet switched off (so not caused by this change).
+- `tests/test_move.py` covers the engine clears, formula skip, dedupe, grouped refusal
+  and the CSV/XLSX clear writes.
