@@ -204,7 +204,7 @@ def plan(src,dst,cfg,today,used=None):
     guard=cfg.get('duplicate_guard',[]); sg=Counter(); dg=Counter()
     if guard:
         sg.update(key(r['values'],guard,'source',mode) for r in ss);dg.update(key(r['values'],guard,'destination',mode) for r in dst['rows'])
-    changes=[]; exceptions=[]; appends=[]; results=[]; matched=0; unchanged=0
+    changes=[]; exceptions=[]; appends=[]; results=[]; matched=0; unchanged=0; clears={}
     def exc(reason,r=None,source=None,**kw):exceptions.append(dict(reason=reason,destination_row=r['row'] if r else None,source_row=source['row'] if source else None,**kw))
     for r in dd:
         k=None if any(int(m['destination']) in r.get('errors',[]) for m in keys) else key(r['values'],keys,'destination',mode); candidates=si.get(k,[]) if k else []
@@ -241,6 +241,12 @@ def plan(src,dst,cfg,today,used=None):
                 if event and event in used:exc('Arithmetic event already applied',r,s,column=dc);continue
                 if old==new or (blank(old) and blank(new)):continue
                 changes.append(dict(row=r['row'],col=dc,old=old,new=new,source_row=s['row'],source_col=sc,source_value=srcval,source_rows=[z['row'] for z in candidates] if duplicate=='sum' else [s['row']],operation=o['op'],event=event));output[dc-1]=new;count+=1
+                if cfg.get('move'):
+                    # Move: clear each source cell that fed this copy, never a formula.
+                    for z in (candidates if duplicate=='sum' else [s]):
+                        if sc in z.get('formulas',[]):continue
+                        ok=(z['row'],sc);clears.setdefault(ok,{'row':z['row'],'col':sc,'old':val(z['values'],sc),'rows':[]})
+                        if r['row'] not in clears[ok]['rows']:clears[ok]['rows'].append(r['row'])
             except (ValueError,ArithmeticError) as e:exc(str(e),r,s,column=dc)
         if not count:unchanged+=1
         results.append({'row':r['row'],'values':output})
@@ -274,7 +280,7 @@ def plan(src,dst,cfg,today,used=None):
         except (ValueError,ArithmeticError) as e:exc('Append rejected: '+str(e),source=s);continue
         if any(c in tr.get('formulas',[]) for c in mapped):exc('Append mapping conflicts with template formula',source=s);continue
         appends.append({'source_row':s['row'],'template_row':template,'values':mapped})
-    return dict(changes=changes,exceptions=exceptions,appends=appends,results=results,filtered_source_rows=[r['row'] for r in ss],filtered_destination_rows=[r['row'] for r in dd],summary={'source_rows':len(ss),'destination_rows':len(dd),'matched':matched,'updates':len(changes),'unchanged':unchanged,'exceptions':len(exceptions),'appends':len(appends)})
+    return dict(changes=changes,exceptions=exceptions,appends=appends,results=results,clears=[clears[k] for k in sorted(clears)],filtered_source_rows=[r['row'] for r in ss],filtered_destination_rows=[r['row'] for r in dd],summary={'source_rows':len(ss),'destination_rows':len(dd),'matched':matched,'updates':len(changes),'unchanged':unchanged,'exceptions':len(exceptions),'appends':len(appends),'source_clears':len(clears)})
 
 def validate_grouped_config(src,dst,cfg):
     """Grouped (many-to-one) copy: same checks as plan plus aggregate rules."""
@@ -283,6 +289,7 @@ def validate_grouped_config(src,dst,cfg):
     for o in cfg.get('operations',[]):
         if o.get('aggregate','sum') not in AGGREGATES:raise ValueError('Unknown aggregate operation')
     if cfg.get('unmatched','report')=='append':raise ValueError('Grouped copy cannot append unmatched source rows; report them instead')
+    if cfg.get('move'):raise ValueError('Move (clear source) is not available in sum by key mode')
 
 def _aggregate(candidates,sc,agg,epoch1904=False):
     """Return (value,used_rows). Numeric aggregates skip blank/non-numeric cells."""
@@ -388,4 +395,4 @@ def plan_grouped(src,dst,cfg,today,used=None):
     for k,candidates in groups.items():
         if k in di:continue
         if cfg.get('unmatched','report')=='report':exc('Unmatched source',source=candidates[0])
-    return dict(changes=changes,exceptions=exceptions,appends=[],results=results,filtered_source_rows=[r['row'] for r in ss],filtered_destination_rows=[r['row'] for r in dd],summary={'source_rows':len(ss),'destination_rows':len(dd),'groups':len(groups),'matched':matched,'updates':len(changes),'unchanged':unchanged,'exceptions':len(exceptions),'appends':0})
+    return dict(changes=changes,exceptions=exceptions,appends=[],results=results,clears=[],filtered_source_rows=[r['row'] for r in ss],filtered_destination_rows=[r['row'] for r in dd],summary={'source_rows':len(ss),'destination_rows':len(dd),'groups':len(groups),'matched':matched,'updates':len(changes),'unchanged':unchanged,'exceptions':len(exceptions),'appends':0,'source_clears':0})

@@ -247,7 +247,9 @@ def apply_group(path,items):
             for c in item['changes']:
                 cell=ws.Cells(c['row'],c['col'])
                 if cell.HasFormula or not equal(clean(cell.Value2),c['old']):raise ValueError(f'Stale or formula-protected cell {cell.Address}')
-                cell.Value2=literal(c['new']);checks.append((ws.Name,c['row'],c['col'],c['new']))
+                if c['new'] is None:cell.ClearContents()
+                else:cell.Value2=literal(c['new'])
+                checks.append((ws.Name,c['row'],c['col'],c['new']))
             for a in item['appends']:
                 nr,nc=get_extent(ws);tr=a['template_row'];row=nr+1
                 if row>1048576:raise ValueError('Excel row limit reached')

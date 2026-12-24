@@ -97,6 +97,17 @@ def list_files():
             if p.is_file() and p.suffix.lower() in W.SUPPORTED and not p.name.startswith('~$'):out.append({'path':str(p.resolve()),'name':p.name,'size':p.stat().st_size,'modified':datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec='seconds')})
     return out
 
+def file_copy(src,name=None):
+    """Duplicate one workbook inside an approved folder. No workbook content changes."""
+    s=path(src);folder=s.parent
+    if not any(folder.is_relative_to(r.resolve()) for r in ROOTS):raise ValueError('Folder not approved')
+    stem=safe_name(Path(str(name or s.stem)).stem)[:100].rstrip(' .') or 'copy';ext=s.suffix
+    t=folder/(stem+ext);n=2
+    while t.exists():t=folder/f'{stem} ({n}){ext}';n+=1
+    shutil.copy2(s,t)
+    if fingerprint(t)!=fingerprint(s):t.unlink(missing_ok=True);raise RuntimeError('Copy verification failed')
+    return {'path':str(t),'name':t.name,'bytes':t.stat().st_size}
+
 def read_pair(p,side):
     f=p.get(side); pattern=p.get(side+'_pattern')
     if p.get(side+'_auto') or not f and pattern:f=latest(p.get(side+'_folder',p.get('folder','Input')),pattern)
@@ -117,6 +128,9 @@ def preview(config,owner,scheduled=False):
         if len(config['pairs'])>30:raise ValueError('Maximum 30 sheet pairs per workflow')
         outputs=config.get('outputs',['original']);valid={'original','new_sheet','xlsx','csv','json','pdf','pdf_full','pdf_custom'}
         if not outputs or len(outputs)!=len(set(outputs)) or not set(outputs)<=valid:raise ValueError('Select valid output formats')
+        for p0 in config['pairs']:
+            if p0.get('move') and 'original' not in outputs:raise ValueError('Move (clear source cells) needs the "Update original file" output')
+            if p0.get('new_sheet_from')=='source' and 'new_sheet' not in outputs:raise ValueError('Copying source rows needs the "New sheet in destination" output')
         run=secrets.token_hex(10);today=date.today();fp={};pairs=[];seen=set();seen_sheets={};seen_new=set();used=get_used();event_set=set();cache={}
         for i,p0 in enumerate(config['pairs']):
             p=dict(p0);p['source']=read_pair(p,'source');p['destination']=read_pair(p,'destination')
@@ -156,6 +170,10 @@ def preview(config,owner,scheduled=False):
                 seen_new.add(nk)
                 if any(s['name'].casefold()==new.casefold() for s in W.discover(p['destination'])):raise ValueError('New sheet already exists')
             if 'original' in outputs and Path(p['destination']).suffix.lower() not in W.WRITABLE:raise ValueError('Destination format is read-only')
+            if new and p.get('new_sheet_from')=='source':
+                # Copy the source sheet rows as they are, with every source column.
+                keep=set(pl['filtered_source_rows']);heads=[h['name'] for h in src['headers']]
+                rows=[[E.val(r['values'],c) for c in range(1,len(src['headers'])+1)] for r in src['rows'] if r['row'] in keep]
             pairs.append(dict(config=p,plan=pl,heads=heads,rows=rows,new_sheet=new, snapshots={side:{'headers':[h['name'] for h in t['headers']], 'rows':[[r['row'], *r['values']] for r in t['rows']]} for side,t in [('source',src),('destination',dst)]}))
         for f,h in fp.items():
             if fingerprint(f)!=h:raise ValueError('A workbook changed during preview; scan again')
@@ -304,7 +322,11 @@ def revise(run,owner,selection,outputs):
                 for col in range(1,len(r['values'])+1):
                     if (r['row'],col) in removed:r['values'][col-1]=removed[r['row'],col]
             pl['summary'].update(updates=len(pl['changes']),appends=len(pl['appends']),unchanged=pl['summary']['matched']-len({c['row'] for c in pl['changes']}))
+            if pl.get('clears'):
+                keep_rows={c['row'] for c in pl['changes']};pl['clears']=[c for c in pl['clears'] if keep_rows.intersection(c.get('rows',[]))];pl['summary']['source_clears']=len(pl['clears'])
             sn=snapshots(run,i)['destination'];dst={'headers':[{'name':h} for h in sn['headers']]};x['heads'],x['rows']=table_for(pl,dst,p)
+            if p.get('new_sheet_from')=='source':
+                ss=snapshots(run,i)['source'];keep_rows=set(pl['filtered_source_rows']);x['heads']=ss['headers'];x['rows']=[[v for v in r[1:]] for r in ss['rows'] if r[0] in keep_rows]
             x['new_sheet']=None
             if 'original' in outputs and Path(p['destination']).suffix.lower() not in W.WRITABLE:raise ValueError('Destination format is read-only')
             sk=(p['destination'],p['destination_sheet'].casefold())
@@ -346,11 +368,18 @@ def approve(run,owner):
         for x in obj['pairs']:
             p=x['config'];pl=x['plan'];item=dict(sheet=p['destination_sheet'],changes=pl['changes'] if 'original' in outputs else [],appends=pl['appends'] if 'original' in outputs else [],new_sheet=x['new_sheet'],heads=x['heads'],rows=x['rows'])
             if item['changes'] or item['appends'] or item['new_sheet']:groups[p['destination']].append(item)
+        # Move: clear the approved source cells in the same run, after the destination writes.
+        work=defaultdict(list)
+        for f,items in groups.items():work[f].extend(items)
+        if 'original' in outputs:
+            for x in obj['pairs']:
+                p=x['config'];pl=x['plan']
+                if pl.get('clears'):work[p['source']].append(dict(sheet=p['source_sheet'],changes=[dict(row=c['row'],col=c['col'],old=c['old'],new=None,event=None) for c in pl['clears']],appends=[]))
         # Recheck arithmetic events after other users' runs.
         used=get_used()
         if 'original' in outputs and any(c['event'] and c['event'] in used for x in obj['pairs'] for c in x['plan']['changes']):raise ValueError('An arithmetic event was already applied; rescan')
-        for f in groups:
-            if Path(f).with_name('~$'+Path(f).name).exists():raise PermissionError('Destination workbook appears locked: '+f)
+        for f in work:
+            if Path(f).with_name('~$'+Path(f).name).exists():raise PermissionError('Workbook appears locked: '+f)
             if Path(f).suffix.lower() not in ('.csv','.xlsx','.xlsm') and sys.platform!='win32':raise RuntimeError('Native Excel saving for XLS/XLSB requires Windows desktop Excel; XLSX, XLSM, CSV saves, previews and report exports remain available')
         log(run,owner,'executing / verify if interrupted',{'files':list(groups)})
         try:
@@ -361,18 +390,18 @@ def approve(run,owner):
                     if fmt in ('xlsx','csv','json','pdf','pdf_custom'):
                         suffix='pdf' if fmt=='pdf_custom' else fmt;W.export_table(report/f'{i}-{fmt}.{suffix}',x['heads'],x['rows'],title if fmt=='pdf_custom' else f'Processed results — {p["destination_sheet"]}')
                     elif fmt=='pdf_full':W.full_pdf(p['destination'],p['destination_sheet'],pl['changes'],pl['appends'],report/f'{i}-full.pdf')
-            for j,(f,items) in enumerate(groups.items(),1):
-                if fingerprint(f)!=obj['files'][f]:raise ValueError('Destination changed before write')
-                if Path(f).with_name('~$'+Path(f).name).exists():raise PermissionError('Destination workbook appears locked')
+            for j,(f,items) in enumerate(work.items(),1):
+                if fingerprint(f)!=obj['files'][f]:raise ValueError('Workbook changed before write')
+                if Path(f).with_name('~$'+Path(f).name).exists():raise PermissionError('Workbook appears locked')
                 backup=backups/f'{j}-{Path(f).name}';shutil.copy2(f,backup)
                 if fingerprint(backup)!=obj['files'][f]:raise ValueError('Backup does not match approved workbook')
                 backup_index.append({'original':f,'backup':str(backup),'before_hash':obj['files'][f],'after_hash':None});(backups/'manifest.json').write_text(json.dumps(backup_index,indent=2),encoding='utf-8')
                 active=f;checks=W.apply_group(f,items);applied.append(f);backup_index[-1]['after_hash']=fingerprint(f);(backups/'manifest.json').write_text(json.dumps(backup_index,indent=2),encoding='utf-8')
                 for sh,r,col,v in checks:receipts.append({'file':f,'sheet':sh,'cell':W.colname(col)+str(r),'verified_value':v,'verified_at':now()})
-                ev=[c['event'] for item in items for c in item['changes'] if c['event']]
+                ev=[c.get('event') for item in items for c in item['changes'] if c.get('event')]
                 with connect() as c:c.executemany('INSERT OR IGNORE INTO events VALUES (?,?)',[(e,run) for e in ev])
                 active=None
-            status='verified' if groups else 'exported / no original changes';detail={'files_saved':applied,'verified_cells':len(receipts),'reports':sorted(p.name for p in report.iterdir()),'backups':backup_index}
+            status='verified' if work else 'exported / no original changes';detail={'files_saved':applied,'verified_cells':len(receipts),'reports':sorted(p.name for p in report.iterdir()),'backups':backup_index}
         except Exception as e:
             status='failed / inspect backups';detail={'error':str(e),'files_saved':applied,'possibly_modified':active,'backups':backup_index}
         (report/'receipt.json').write_text(json.dumps(detail,ensure_ascii=False,indent=2,default=str),encoding='utf-8')
@@ -540,6 +569,8 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/values':
                 with LOCK:t=workbook_read('selectable value loading',d['path'],lambda f,info:W.load(f,d['sheet'],d['header']))
                 E.val(t['headers'],d['col']);c=Counter(E.display_value(E.val(r['values'],d['col'])) for r in t['rows'] if int(d['col']) not in r.get('errors',[]));search=E.norm(d.get('search',''));v=[{'value':k,'count':n} for k,n in c.most_common() if search in E.norm(k)];offset=max(0,int(d.get('offset',0)));return self.reply({'values':v[offset:offset+500],'total':len(v)})
+            if p=='/api/file-copy':
+                with LOCK:return self.reply(file_copy(d['path'],d.get('name')))
             if p=='/api/preview':return self.reply(preview(d['config'],user))
             if p=='/api/compare':return self.reply(compare(d['config']))
             if p=='/api/preview-export':return self.reply(export_preview(d['id'],user,d.get('pair',0),d.get('formats',[])))

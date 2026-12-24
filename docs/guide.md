@@ -157,6 +157,7 @@ To upgrade, stop the old launcher, extract this package, and run `Setup.bat` aga
 
 ## Create a workflow
 
+- **Copy file** duplicates the selected source workbook in its own folder with a new name. It is a plain file copy: no cells change, and the copy is verified byte for byte. Only folders that already allow workbooks are used.
 - Connect the source and destination workbooks. Select a listed file, type an allowed server-side path, or upload a copy. For repeated runs, specify a folder and filename pattern under **Automatic latest file**, and select **Use latest file at every run**. Latest means greatest file modification time, not greatest date in the filename.
 - Discover every worksheet, including hidden worksheets. Select the sheet and manually correct the suggested header row where needed. Review sample rows. The app uses physical column positions, not just text headers; saved configurations capture the header layout when loaded, and the Atlas template validates its required fields explicitly.
 - Add matching pairs or use **Suggest common fields**. Remove any suggestions that do not belong in the key. Text matching can normalize case/whitespace or be exact. Leading zeros in text identifiers are not intentionally stripped. Approximate suggestions are review-only, never used for automatic writes.
@@ -164,6 +165,7 @@ To upgrade, stop the old launcher, extract this package, and run `Setup.bat` aga
 - Combine filters using nested AND/OR groups. Use number/text/date conditions, blank checks, today/yesterday, previous working day, current week/month or a custom date range. The default calendar is Monday–Saturday; change weekdays and add holidays as required.
 - Add independent column operations: copy/replace, add, subtract, multiply, divide, keep highest/lowest, or fill blank only. Set blank handling per column. Optional IF groups can compare fields across the two workbooks. The engine does not execute arbitrary Python or Excel formulas supplied as conditions.
 - Unmatched sources can be reported, skipped, or appended using a specifically approved existing template row. For Excel append, the application copies row formatting and formulas, clears unrelated constants, and populates matching keys plus explicit append mappings and unconditional operation fields. Conditional operations are not evaluated on new rows. Inspect required fields before approving. Appended export rows show mapped values, not newly calculated Excel formula results.
+- Tick **Move / cut** to clear the source cells after a successful copy. It needs **Update original** and is not available in sum by key mode. The source file gets its own backup, the destination is written first, and the source cells are cleared in the same approved run. Source formula cells are never cleared.
 - Select the destination output columns and click **Add / update sheet pair**. Clear the editor to configure another sheet pair. Multiple sources and destinations can be queued. Pairs with overlapping destination cells are rejected; append operations targeting the same sheet from multiple pairs must be consolidated. Per-pair exported tables are independent results, not a combined join across all sources.
 - Select output formats and click **Scan & preview**. The preview shows the exact file paths, selected date, matched rows, proposed cell changes, append rows and exceptions. Review all pages or download the CSV/JSON preview. Nothing is written to the original before approval.
 - Check the confirmation box and click **Approve & execute**. The app rechecks file hashes and the approval date, creates a backup before each original modification, saves the original, and reopens it to verify written cells. It reports a failure or partial save instead of claiming success. Exports are created from the approved preview.
@@ -173,7 +175,7 @@ To upgrade, stop the old launcher, extract this package, and run `Setup.bat` aga
 | Output | Behavior |
 |---|---|
 | Update original | Same file path and worksheet, selected cell replacements / append only |
-| New worksheet | New results tab within destination; choose a unique name |
+| New worksheet | New results tab within destination; choose a unique name. With **New sheet holds the source rows as they are**, the tab receives the filtered source rows instead of the results |
 | New Excel workbook | New XLSX table in run report folder |
 | CSV | UTF-8 BOM CSV, selected output columns |
 | JSON | Selected columns and data rows |
