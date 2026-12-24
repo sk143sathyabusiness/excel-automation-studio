@@ -1,6 +1,20 @@
 # Project State — Excel Automation Studio
 
-Updated: 2026-12-23
+Updated: 2026-12-24
+
+## Live deployment fix (2026-12-24)
+
+- The Render service `excel-automation-studio` was built from `backend_rust/`
+  (rootDir) and served the incomplete Rust API, so upload/preview answered
+  `Not implemented`. The service now builds the root `Dockerfile` (Python
+  backend): rootDir empty, dockerfilePath `./Dockerfile`, dockerContext `.`,
+  health check `/healthz`, stable `EAS_ACCESS_KEY`, allowed origins include the
+  Pages site and its preview subdomains.
+- Verified live: healthz 2.8.0, CORS header for the Pages origin, upload 200,
+  discover, preview 1 update; browser: key prompt accepted, upload and
+  workbook list OK. `frontend/app.js`/`eta.js` now say "Studio server" instead
+  of "local server".
+- Free plan: uploaded files and workflows are lost on restart or deploy.
 
 ## Current version
 

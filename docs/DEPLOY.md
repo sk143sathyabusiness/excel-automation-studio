@@ -69,7 +69,8 @@ Free services also sleep after 15 minutes without traffic.
 ### Option B: Manual web service
 
 1. Render → **New → Web Service** → connect the GitHub repository.
-2. Runtime: **Docker**. Dockerfile Path: `./Dockerfile`. Docker Context: `.`.
+2. Runtime: **Docker**. Root Directory: empty (repository root).
+   Dockerfile Path: `./Dockerfile`. Docker Context: `.`.
    Do not point it at `backend_rust/Dockerfile`: that image is the incomplete
    Rust API and answers `Not implemented` to upload, discover and preview. If
    the live app says `Not implemented`, the service is still running that image.
