@@ -470,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
             user=self.auth()
             if user is None:return
             if p in ('/','/app.js','/config.js','/eta.js','/style.css','/excel-view.js','/prompt-parser.js','/prompt-assistant.js','/review-selection.js'):return self.file(FRONTEND/('index.html' if p=='/' else p[1:]))
-            if p=='/api/bootstrap':return self.reply({'token':TOKEN,'user':user,'files':list_files(),'lan':LAN,'cloud':HOSTED,'access_key_required':bool(ACCESS_KEY),'mode':'cloud' if HOSTED else ('lan' if LAN else 'local'),'windows':sys.platform=='win32','root':str(ROOT),'version':VERSION,'legacy_com_read':W.ALLOW_LEGACY_COM_READ,'read_mode':'portable-first, no automatic COM fallback'})
+            if p=='/api/bootstrap':return self.reply({'token':TOKEN,'user':user,'files':list_files(),'lan':LAN,'cloud':HOSTED,'accounts':False,'access_key_required':bool(ACCESS_KEY),'mode':'cloud' if HOSTED else ('lan' if LAN else 'local'),'windows':sys.platform=='win32','root':str(ROOT),'version':VERSION,'legacy_com_read':W.ALLOW_LEGACY_COM_READ,'read_mode':'portable-first, no automatic COM fallback'})
             if p=='/api/files':return self.reply(list_files())
             if p=='/api/workflows':
                 with connect() as c:return self.reply([{'name':r['name'],'config':json.loads(r['config'])} for r in c.execute('SELECT * FROM workflows ORDER BY name')])
