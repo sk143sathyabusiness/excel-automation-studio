@@ -18,11 +18,10 @@ services:
         value: "3.12.6"
       - key: EAS_HOSTED
         value: "1"
-      # Set this in the Render dashboard after Cloudflare Pages gives you a URL.
-      # Several origins are allowed, separated by commas. Wildcards work:
-      # https://your-project.pages.dev,https://*.pages.dev
+      # Browser origins allowed to call this API. Several origins are allowed,
+      # separated by commas; wildcards work. Add your own domain here too.
       - key: EAS_ALLOWED_ORIGINS
-        sync: false
+        value: https://excel-automation-studio.pages.dev,https://*.excel-automation-studio.pages.dev
       # Render generates a random key. The browser asks for it on first use.
       - key: EAS_ACCESS_KEY
         generateValue: true
