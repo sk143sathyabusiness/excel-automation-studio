@@ -57,24 +57,23 @@ on `http://127.0.0.1:8781`.
 5. Wait for the deploy. Open `https://<your-service>.onrender.com/healthz`. It
    must return `{"status": "ok", "version": "2.8.0"}`.
 
-`render.yaml` uses the Starter plan and a 1 GB disk at `/var/data`. Render keeps
-uploaded workbooks, saved workflows, previews, backups and history on this disk.
+The service builds the root `Dockerfile`, which runs the Python backend. The
+Docker runtime is used because Render cannot change an existing service from
+Docker to a native runtime in place.
 
-Free plan instead: change `plan: starter` to `plan: free`, delete the `disk:`
-block, and remove `EAS_DATA_DIR` / the disk mount. Runtime data then lives in
-`Workspace/` inside the service and is lost when the service restarts. Free
-services sleep after 15 minutes without traffic.
+`render.yaml` uses the free plan, so runtime data lives in `Workspace/` inside
+the service and is lost when it restarts. For permanent data, use `plan: starter`,
+add a 1 GB disk mounted at `/var/data`, and set `EAS_DATA_DIR` = `/var/data`.
+Free services also sleep after 15 minutes without traffic.
 
 ### Option B: Manual web service
 
 1. Render → **New → Web Service** → connect the GitHub repository.
-2. Runtime: Python 3.12. Build command: `pip install -r requirements.txt`.
-   Start command: `python backend/studio.py --no-browser --host 0.0.0.0`.
-   Do not use the Docker runtime with `backend_rust/Dockerfile` for this service:
-   that build is the incomplete Rust API and answers `Not implemented` to
-   upload, discover and preview. If the live app says `Not implemented`, the
-   service is still running the Rust image. Set the runtime to Python with the
-   commands above.
+2. Runtime: **Docker**. Dockerfile Path: `./Dockerfile`. Docker Context: `.`.
+   Do not point it at `backend_rust/Dockerfile`: that image is the incomplete
+   Rust API and answers `Not implemented` to upload, discover and preview. If
+   the live app says `Not implemented`, the service is still running that image.
+   Docker settings are under the service's **Settings** tab.
 3. Health check path: `/healthz`.
 4. Add environment variables:
    - `EAS_HOSTED` = `1`

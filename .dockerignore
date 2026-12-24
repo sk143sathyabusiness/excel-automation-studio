@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+Input/
+Workspace/
+Examples/
+tests/
+docs/
+settings.json
+node_modules/

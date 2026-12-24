@@ -8,14 +8,12 @@
 services:
   - type: web
     name: excel-automation-studio
-    runtime: python
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: python backend/studio.py --no-browser --host 0.0.0.0
     healthCheckPath: /healthz
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.6"
       - key: EAS_HOSTED
         value: "1"
       # Browser origins allowed to call this API. Several origins are allowed,
