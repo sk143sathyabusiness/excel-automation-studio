@@ -19,7 +19,7 @@ services:
       # Browser origins allowed to call this API. Several origins are allowed,
       # separated by commas; wildcards work. Add your own domain here too.
       - key: EAS_ALLOWED_ORIGINS
-        value: https://excel-automation-studio.pages.dev,https://*.excel-automation-studio.pages.dev
+        value: https://excel-automation-studio.pages.dev,https://*.excel-automation-studio.pages.dev,https://excel.atlasppcworkflow.dpdns.org,https://*.atlasppcworkflow.dpdns.org
       # Render generates a random key. The browser asks for it on first use.
       - key: EAS_ACCESS_KEY
         generateValue: true
